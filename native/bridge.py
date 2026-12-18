@@ -35,6 +35,7 @@ class BridgeService:
             "inEarDetection": True,
             "autoSwitchAudio": True,
             "rssiThreshold": -82,
+            "hasConnectedDevice": False,
         }
         self.media = audio_windows.SmartMediaController()
         self._prev_any_in_ear: Optional[bool] = None
@@ -45,7 +46,7 @@ class BridgeService:
 
     def _on_ble_update(self, state: AirPodsState, lid_just_opened: bool):
         emit("ble_state", {"state": state.to_dict(), "lidJustOpened": lid_just_opened})
-        if self.config.get("inEarDetection", True):
+        if self.config.get("inEarDetection", True) and self.config.get("hasConnectedDevice", False):
             self._handle_in_ear_transition(state.leftInEar, state.rightInEar)
 
     def _handle_in_ear_transition(self, left_in_ear: bool, right_in_ear: bool):
@@ -113,6 +114,12 @@ class BridgeService:
             elif action == "disconnect_bt":
                 mac = params.get("address", "")
                 res = await bt_windows.disconnect_device(mac)
+                reply(req_id, bool(res.get("ok")), res, res.get("error"))
+
+            elif action == "unpair_bt":
+                dev_id = params.get("id", "")
+                mac = params.get("address", "")
+                res = await bt_windows.unpair_device(dev_id, mac)
                 reply(req_id, bool(res.get("ok")), res, res.get("error"))
 
             elif action == "scan_unpaired":

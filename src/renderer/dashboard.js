@@ -34,13 +34,14 @@ function showToast(text) {
 function renderHero() {
   const appleBt = currentBtDevices.find((d) => d.isAppleAudio);
   const connected = Boolean(appleBt && appleBt.connected);
-  const ble = currentBleState;
+  // Only show live BLE battery/status when a paired AirPods device is actively connected
+  const ble = connected ? currentBleState : null;
 
-  $('brandDot').className = `brand-dot ${connected || ble ? '' : 'idle'}`;
+  $('brandDot').className = `brand-dot ${connected ? '' : 'idle'}`;
 
-  if (ble) {
-    $('heroModelName').textContent = appleBt ? appleBt.name : ble.modelName;
-    const modelPrefix = appleBt ? `${ble.modelName} · ` : '';
+  if (connected && ble) {
+    $('heroModelName').textContent = appleBt.name;
+    const modelPrefix = `${ble.modelName} · `;
     $('heroSubtitle').textContent = ble.lidOpen
       ? `${modelPrefix}已检测开盖 · 信号 ${ble.rssi} dBm`
       : `${modelPrefix}实时电量同步 · 信号 ${ble.rssi} dBm`;
@@ -48,12 +49,12 @@ function renderHero() {
   } else if (appleBt) {
     $('heroModelName').textContent = appleBt.name;
     $('heroSubtitle').textContent = connected
-      ? '已通过经典蓝牙连接音频'
-      : '点击下方按钮一键连接';
+      ? '已连接 · 等待电量广播同步'
+      : '设备未连接 · 点击下方按钮一键连接';
     $('heroIllustration').innerHTML = window.AirPodsIcons.airpodsSVG('airpods_pro', true);
   } else {
-    $('heroModelName').textContent = '等待附近 AirPods';
-    $('heroSubtitle').textContent = '打开耳机盒盖或点击下方“配对新耳机”';
+    $('heroModelName').textContent = '未连接 AirPods';
+    $('heroSubtitle').textContent = '点击下方“首次配对 AirPods”开始连接';
     $('heroIllustration').innerHTML = window.AirPodsIcons.airpodsSVG('airpods_pro', true);
   }
 
@@ -61,14 +62,11 @@ function renderHero() {
   if (connected) {
     pill.textContent = '已连接';
     pill.className = 'status-pill connected';
-  } else if (ble) {
-    pill.textContent = ble.lidOpen ? '已开盖' : '附近发现';
-    pill.className = 'status-pill detected';
   } else if (appleBt) {
     pill.textContent = '未连接';
     pill.className = 'status-pill';
   } else {
-    pill.textContent = '未检测到';
+    pill.textContent = '未配对';
     pill.className = 'status-pill';
   }
 
@@ -120,6 +118,23 @@ async function toggleBtConnection(dev) {
   }
 }
 
+async function forgetBtDevice(dev) {
+  const confirmed = window.confirm(
+    `确定要忘记并删除「${dev.name}」的蓝牙配对吗？\n删除后需要重新进入配对模式才能连接。`
+  );
+  if (!confirmed) return;
+
+  try {
+    showToast(`正在忘记 ${dev.name}…`);
+    await window.airpodsAPI.unpairBt(dev.id, dev.address);
+    showToast(`已忘记设备：${dev.name}`);
+    setTimeout(refreshAll, 900);
+  } catch (err) {
+    const cleanMsg = String(err.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/i, '');
+    showToast(`忘记失败：${cleanMsg || '请重试'}`);
+  }
+}
+
 function renderBtDevices() {
   const list = $('btList');
   if (!currentBtDevices.length) {
@@ -139,11 +154,17 @@ function renderBtDevices() {
           <div class="item-sub">${dev.connected ? '已连接' : '已配对 · 未连接'} · ${escapeHtml(dev.address)}</div>
         </div>
       </div>
-      <button class="btn btn-xs ${dev.connected ? 'btn-danger' : 'btn-primary'}">
-        ${dev.connected ? '断开' : '连接'}
-      </button>
+      <div style="display:flex;gap:6px;flex-shrink:0;">
+        <button class="btn btn-xs btn-toggle ${dev.connected ? 'btn-danger' : 'btn-primary'}">
+          ${dev.connected ? '断开' : '连接'}
+        </button>
+        <button class="btn btn-xs btn-secondary btn-forget" title="从 Windows 蓝牙中取消配对">
+          忘记
+        </button>
+      </div>
     `;
-    row.querySelector('button').addEventListener('click', () => toggleBtConnection(dev));
+    row.querySelector('.btn-toggle').addEventListener('click', () => toggleBtConnection(dev));
+    row.querySelector('.btn-forget').addEventListener('click', () => forgetBtDevice(dev));
     list.appendChild(row);
   });
 }
@@ -217,7 +238,8 @@ function formatPodDetail(batt, charging, inEar) {
 
 function renderDetails() {
   const appleBt = currentBtDevices.find((d) => d.isAppleAudio) || currentBtDevices[0] || null;
-  const ble = currentBleState;
+  const connected = Boolean(appleBt && appleBt.connected);
+  const ble = connected ? currentBleState : null;
 
   // 1. Identity & Hardware
   const idRows = [
@@ -269,9 +291,13 @@ function renderDetails() {
     const spacedHex = (ble.rawHex || '').replace(/(.{2})/g, '$1 ').trim();
     $('detailsRawHex').textContent = spacedHex || '--';
   } else {
-    $('detailsBleAge').textContent = '等待广播';
-    $('detailsSensors').innerHTML = `<div class="empty-hint">暂未收到实时 BLE 电量广播，打开耳机盒盖或靠近电脑即可刷新</div>`;
-    $('detailsRawHex').textContent = '暂未收到 BLE 广播帧（打开耳机盒盖或佩戴耳机即可捕获）';
+    $('detailsBleAge').textContent = connected ? '等待广播' : '未连接';
+    $('detailsSensors').innerHTML = connected
+      ? `<div class="empty-hint">已连接，正在等待实时 BLE 电量广播…</div>`
+      : `<div class="empty-hint">当前设备未连接，已暂停刷新状态（连接后自动恢复）</div>`;
+    $('detailsRawHex').textContent = connected
+      ? '暂未收到 BLE 广播帧（打开耳机盒盖或佩戴耳机即可捕获）'
+      : '设备未连接，未采集 BLE 广播帧';
   }
 
   // 3. Associated Audio Endpoints
@@ -510,7 +536,7 @@ function bindEvents() {
     if (!status) return;
     if (Array.isArray(status.btDevices)) currentBtDevices = status.btDevices;
     if (Array.isArray(status.audioDevices)) currentAudioDevices = status.audioDevices;
-    if (status.bleState) currentBleState = status.bleState;
+    currentBleState = status.bleState || null;
     renderHero();
     renderBtDevices();
     renderAudioDevices();

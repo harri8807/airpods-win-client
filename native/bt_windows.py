@@ -11,6 +11,7 @@ try:
         DeviceInformation,
         DeviceInformationKind,
         DevicePairingResultStatus,
+        DeviceUnpairingResultStatus,
         DevicePairingKinds,
         DevicePairingProtectionLevel,
     )
@@ -405,3 +406,41 @@ async def connect_device(mac_address: str) -> Dict[str, Any]:
 async def disconnect_device(mac_address: str) -> Dict[str, Any]:
     loop = asyncio.get_running_loop()
     return await loop.run_in_executor(None, _set_bt_audio_service_state, mac_address, False)
+
+
+UNPAIRING_STATUS_ZH = {
+    0: "已成功忘记设备",
+    1: "该设备未处于已配对状态",
+    2: "已有取消配对操作正在进行中",
+    3: "当前权限不足，无法移除该蓝牙设备",
+    4: "移除蓝牙配对失败，请重试",
+}
+
+
+async def unpair_device(device_id: str, mac_address: str = "") -> Dict[str, Any]:
+    if not WINRT_BT_AVAILABLE:
+        return {"ok": False, "error": "WinRT Bluetooth unavailable"}
+    try:
+        if mac_address:
+            try:
+                await disconnect_device(mac_address)
+                await asyncio.sleep(0.4)
+            except Exception:
+                pass
+
+        info = await DeviceInformation.create_from_id_async(device_id)
+        if not info:
+            return {"ok": False, "error": "未找到该蓝牙设备"}
+        if not info.pairing.is_paired:
+            return {"ok": True, "status": "AlreadyUnpaired"}
+
+        res = await info.pairing.unpair_async()
+        status_val = int(res.status)
+        ok = res.status in (
+            DeviceUnpairingResultStatus.UNPAIRED,
+            DeviceUnpairingResultStatus.ALREADY_UNPAIRED,
+        )
+        msg = UNPAIRING_STATUS_ZH.get(status_val, f"取消配对失败（状态码：{status_val}）")
+        return {"ok": ok, "status": status_val, "error": None if ok else msg}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}

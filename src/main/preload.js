@@ -5,6 +5,7 @@ contextBridge.exposeInMainWorld('airpodsAPI', {
   listBtDevices: () => ipcRenderer.invoke('bridge:listBtDevices'),
   connectBt: (address) => ipcRenderer.invoke('bridge:connectBt', address),
   disconnectBt: (address) => ipcRenderer.invoke('bridge:disconnectBt', address),
+  unpairBt: (id, address) => ipcRenderer.invoke('bridge:unpairBt', id, address),
   scanUnpaired: (timeout) => ipcRenderer.invoke('bridge:scanUnpaired', timeout),
   pairBt: (id) => ipcRenderer.invoke('bridge:pairBt', id),
   listAudioDevices: () => ipcRenderer.invoke('bridge:listAudioDevices'),

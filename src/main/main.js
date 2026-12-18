@@ -232,13 +232,17 @@ function formatBatterySummary(ble) {
   return parts.length ? `${ble.modelName} · ${parts.join('  ')}` : ble.modelName;
 }
 
+function hasConnectedAppleDevice() {
+  return latestBtDevices.some((d) => d.isAppleAudio && d.connected);
+}
+
 function updateTrayMenu() {
   if (!tray) return;
 
-  const hasConnectedApple = latestBtDevices.some((d) => d.isAppleAudio && d.connected);
+  const hasConnectedApple = hasConnectedAppleDevice();
   tray.setImage(createTrayIcon(hasConnectedApple));
 
-  const battLine = formatBatterySummary(latestBleState);
+  const battLine = hasConnectedApple ? formatBatterySummary(latestBleState) : null;
   tray.setToolTip(battLine ? `AirPods 伴侣\n${battLine}` : 'AirPods 伴侣 - 点击打开控制中心');
 
   const appleDevices = latestBtDevices.filter((d) => d.isAppleAudio);
@@ -318,7 +322,13 @@ async function refreshDevicesSilent() {
     if (status) {
       latestBtDevices = status.btDevices || [];
       latestAudioDevices = status.audioDevices || [];
-      if (status.bleState) latestBleState = status.bleState;
+      const connected = hasConnectedAppleDevice();
+      if (!connected) {
+        latestBleState = null;
+      } else if (status.bleState) {
+        latestBleState = status.bleState;
+      }
+      bridge.call('set_config', { hasConnectedDevice: connected }).catch(() => {});
       updateTrayMenu();
       broadcast('app:statusSync', {
         btDevices: latestBtDevices,
@@ -361,11 +371,15 @@ function setupBridge() {
       return;
     }
 
-    latestBleState = data.state;
-    broadcast('ble:update', data);
-    updateTrayMenu();
+    const connected = hasConnectedAppleDevice();
+    if (connected) {
+      latestBleState = data.state;
+      broadcast('ble:update', data);
+      updateTrayMenu();
+    }
 
-    if (data.lidJustOpened && settings.showPopupOnLidOpen) {
+    // Show lid-open popup if connected OR if an AirPods case is opened right next to the PC (RSSI >= -55)
+    if (data.lidJustOpened && settings.showPopupOnLidOpen && (connected || (data.state && data.state.rssi >= -55))) {
       showPopupWithData(data);
     }
   });
@@ -403,6 +417,12 @@ function setupIPC() {
   ipcMain.handle('bridge:disconnectBt', async (_e, address) => {
     const res = await bridge.call('disconnect_bt', { address }, 15000);
     setTimeout(() => refreshDevicesSilent(), 1000);
+    return res;
+  });
+
+  ipcMain.handle('bridge:unpairBt', async (_e, id, address) => {
+    const res = await bridge.call('unpair_bt', { id, address }, 20000);
+    setTimeout(() => refreshDevicesSilent(), 800);
     return res;
   });
 
