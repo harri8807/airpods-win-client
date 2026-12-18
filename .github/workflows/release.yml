@@ -37,6 +37,8 @@ jobs:
           python -m PyInstaller --noconfirm --onefile --console --name bridge --collect-all bleak --collect-all winrt --collect-all pycaw --collect-all comtypes bridge.py
 
       - name: Build Windows Setup.exe and Portable.exe
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: false
         run: npm run build:win
 
       - name: Create GitHub Release
