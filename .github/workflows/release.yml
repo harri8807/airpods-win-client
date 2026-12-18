@@ -14,6 +14,60 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Generate full release notes
+        shell: pwsh
+        run: |
+          $tag = $env:GITHUB_REF_NAME
+          $repo = $env:GITHUB_REPOSITORY
+          $notes = @()
+
+          # 1. Extract matching section from CHANGELOG.md if present
+          if (Test-Path "CHANGELOG.md") {
+            $lines = Get-Content "CHANGELOG.md" -Encoding UTF8
+            $capture = $false
+            $section = @()
+            foreach ($line in $lines) {
+              if ($line -match "^##\s+\[?$([regex]::Escape($tag))\]?(\s|$)") {
+                $capture = $true
+                continue
+              }
+              if ($capture -and $line -match "^##\s+") {
+                break
+              }
+              if ($capture) {
+                $section += $line
+              }
+            }
+            $sectionText = ($section -join "`n").Trim()
+            if ($sectionText) {
+              $notes += "## What's Changed / 更新内容"
+              $notes += ""
+              $notes += $sectionText
+              $notes += ""
+            }
+          }
+
+          # 2. Append commit list since previous tag
+          $prevTag = (git tag --sort=-v:refname | Where-Object { $_ -ne $tag } | Select-Object -First 1)
+          if ($prevTag) {
+            $commits = git log "$prevTag..$tag" --pretty=format:"- %s (%h)"
+          } else {
+            $commits = git log "$tag" --pretty=format:"- %s (%h)"
+          }
+          if ($commits) {
+            $notes += "## Commits"
+            $notes += ""
+            $notes += $commits
+            $notes += ""
+          }
+          if ($prevTag) {
+            $notes += "**Full Changelog**: https://github.com/$repo/compare/$prevTag...$tag"
+          }
+
+          ($notes -join "`n") | Set-Content -Path "release-notes.md" -Encoding UTF8
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -44,8 +98,8 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "AirPods 伴侣 ${{ github.ref_name }}"
-          generate_release_notes: true
+          name: "AirPods Win Client ${{ github.ref_name }}"
+          body_path: release-notes.md
           files: |
             dist/AirPods-Win-Client-Setup-*.exe
             dist/AirPods-Win-Client-Portable-*.exe

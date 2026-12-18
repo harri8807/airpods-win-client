@@ -53,23 +53,7 @@ This repository includes `.github/workflows/release.yml`:
    git tag -a v1.0.5 -m "Release v1.0.5"
    git push origin main --tags
    ```
-3. GitHub Actions automatically compiles `bridge.exe` (PyInstaller), builds both `Setup-*.exe` and `Portable-*.exe` (`electron-builder`), and publishes the GitHub Release.
+3. GitHub Actions automatically compiles `bridge.exe` (PyInstaller), builds both `Setup-*.exe` and `Portable-*.exe` (`electron-builder`), extracts the full release notes from [CHANGELOG.md](./CHANGELOG.md), and publishes the GitHub Release.
 
 ## Changelog
-
-### `v1.0.4`
-- **Forget Device**: Added a "Forget" button next to each paired Bluetooth device with confirmation dialog, automatic service disconnect, and WinRT `unpair_async()` removal.
-- **Connection-Aware Refresh**: Stopped refreshing live BLE battery, details, tray tooltip, and in-ear triggers when no paired device is connected.
-
-### `v1.0.3`
-- **Seamless Online Updater**: Prioritized `Setup-*.exe` release assets and automatically stopped `bridge.exe` & exited the running app before launching the installer.
-
-### `v1.0.2`
-- **AirPods (2nd Gen) Support**: Upgraded Classic Bluetooth discovery to WinRT `AssociationEndpoint` with late name resolution, lowered default BLE RSSI threshold to `-82 dBm`, and synced UI state automatically once `bridge.exe` boots.
-- **UI & Docs Polish**: Simplified the About card, refreshed the Light Mode screenshot, and documented verified AirPods 2 & AirPods 4 support.
-
-### `v1.0.1`
-- **Standalone Windows Executables**: Added PyInstaller (`bridge.exe`) + `electron-builder` packaging for both `Setup.exe` and `Portable.exe`.
-
-### `v1.0.0`
-- Initial open-source release with frosted-glass Control Center, Dark/Light themes, system tray quick connect, BLE battery popup, Device Details panel, in-ear detection, Pairing Wizard, and GitHub Releases updater.
+See [CHANGELOG.md](./CHANGELOG.md) or [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) for the full release history.

@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to **AirPods Win Client** are documented in this file.
+
+## v1.0.4
+- **Forget Device (`unpair_async`)**: Added a "Forget" button next to each paired Bluetooth device with a confirmation dialog, automatic A2DP/HFP service disconnect, and WinRT `unpair_async()` removal from Windows Bluetooth.
+- **Connection-Aware BLE Sync**: Paused live BLE battery, Device Details, tray tooltip, and in-ear detection updates whenever no paired headset is connected, eliminating office multi-AirPods interference.
+- **新增「忘记设备」**：支持在已配对列表一键断开并彻底移除系统蓝牙配对记录。
+- **未连接时不刷新状态**：断开或未连接耳机时立即清空并暂停 BLE 电量与入耳检测刷新，防止周围他人耳机串扰。
+
+## v1.0.3
+- **Seamless Online Updater**: Prioritized downloading `Setup-*.exe` release installers and automatically stopped `bridge.exe` & exited the running app before launching the installer for zero-conflict upgrades.
+- **无缝在线更新优化**：优先下载 `Setup-*.exe` 安装包，拉起安装向导后自动退出旧客户端实现零冲突覆盖安装。
+
+## v1.0.2
+- **AirPods (2nd Gen) Support**: Upgraded Classic Bluetooth discovery to WinRT `AssociationEndpoint` with late name resolution, lowered default BLE RSSI threshold to `-82 dBm`, and synced UI state automatically once `bridge.exe` boots.
+- **UI & Docs Polish**: Simplified the About card, refreshed the Light Mode screenshot, and documented verified AirPods 2 & AirPods 4 support.
+- **第二代 AirPods 全面适配**：优化经典蓝牙扫描与延迟名称解析、放宽 BLE 信号阈值、修复打包版启动同步时序，并精简关于页与更新浅色截图。
+
+## v1.0.1
+- **Standalone Windows Executables**: Added PyInstaller (`bridge.exe`) and `electron-builder` packaging for both `AirPods-Win-Client-Setup-*.exe` and `AirPods-Win-Client-Portable-*.exe` with zero Node.js/Python runtime requirements.
+- **独立 Windows `.exe` 打包**：同时发布安装版（Setup.exe）与绿色免安装版（Portable.exe），内置 `bridge.exe` 开箱即用。
+
+## v1.0.0
+- Initial open-source release with frosted-glass Control Center, Dark/Light themes, system tray quick connect, BLE open-case battery popup, Device Details panel, in-ear detection, Pairing Wizard, and GitHub Releases auto-updater.
+- 首个正式开源版本：苹果风控制中心、深浅双主题、托盘一键连接、BLE 开盖弹窗与电量缓存、设备详情面板、入耳检测、首次配对向导与自动更新。

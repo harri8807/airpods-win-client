@@ -50,23 +50,7 @@
    git tag -a v1.0.5 -m "Release v1.0.5"
    git push origin main --tags
    ```
-3. GitHub Actions 会自动编译独立 `bridge.exe`、打包 `Setup-*.exe` 与 `Portable-*.exe` 并创建对应的 **GitHub Release**。
+3. GitHub Actions 会自动编译独立 `bridge.exe`、打包 `Setup-*.exe` 与 `Portable-*.exe`，自动提取 [CHANGELOG.md](./CHANGELOG.md) 对应版本变更日志并发布 **GitHub Release**。
 
-## 更新记录（Changelog）
-
-### `v1.0.4`
-- **新增「忘记设备」功能**：在已配对蓝牙设备列表新增「忘记」按钮，二次确认后自动断开并调用 WinRT `unpair_async()` 从系统蓝牙中彻底移除配对记录。
-- **未连接时不刷新设备状态**：未连接蓝牙耳机时暂停刷新控制中心电量、设备详情、托盘电量与入耳检测，避免办公室附近他人 AirPods 广播干扰；断开或忘记设备后立即清空状态。
-
-### `v1.0.3`
-- **无缝在线更新优化**：优先匹配下载 `Setup-*.exe` 安装包，并在拉起安装程序后自动停止后台桥接进程并退出旧版客户端，实现零冲突覆盖安装。
-
-### `v1.0.2`
-- **第二代 AirPods 全面适配**：改用 WinRT `AssociationEndpoint` 主动扫描并补全名称延迟解析，放宽 BLE 信号阈值至 `-82 dBm`，修复打包版 `bridge.exe` 启动时序导致的状态未同步问题。
-- **界面与文档打磨**：精简「关于」卡片，更新浅色主题高清首页截图，明确标注 AirPods 2 与 AirPods 4 实测通过。
-
-### `v1.0.1`
-- **独立 Windows `.exe` 打包发布**：引入 PyInstaller（内置独立 `bridge.exe`）与 `electron-builder`，同时提供安装版（`Setup.exe`）与绿色免安装版（`Portable.exe`），终端用户无需安装 Node.js 和 Python。
-
-### `v1.0.0`
-- 首个正式开源版本：苹果风磨砂玻璃控制中心、深色/浅色主题切换、系统托盘常驻一键连接/断开、BLE 开盖弹窗与电量缓存、设备详情面板、入耳检测自动暂停/恢复、首次配对向导与 GitHub Releases 自动更新。
+## 更新记录
+完整版本变更日志请查看 [CHANGELOG.md](./CHANGELOG.md) 或 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases)。
