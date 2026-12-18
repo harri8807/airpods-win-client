@@ -13,7 +13,7 @@ const DEFAULT_SETTINGS = {
   inEarDetection: true,
   autoSwitchAudio: true,
   showPopupOnLidOpen: true,
-  rssiThreshold: -75,
+  rssiThreshold: -82,
   launchAtStartup: false,
   popupAutoHideSec: 8,
   theme: 'dark',
@@ -320,6 +320,11 @@ async function refreshDevicesSilent() {
       latestAudioDevices = status.audioDevices || [];
       if (status.bleState) latestBleState = status.bleState;
       updateTrayMenu();
+      broadcast('app:statusSync', {
+        btDevices: latestBtDevices,
+        audioDevices: latestAudioDevices,
+        bleState: latestBleState,
+      });
     }
   } catch {}
 }

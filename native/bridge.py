@@ -34,7 +34,7 @@ class BridgeService:
         self.config: Dict[str, Any] = {
             "inEarDetection": True,
             "autoSwitchAudio": True,
-            "rssiThreshold": -75,
+            "rssiThreshold": -82,
         }
         self.media = audio_windows.SmartMediaController()
         self._prev_any_in_ear: Optional[bool] = None

@@ -156,7 +156,7 @@ def parse_apple_proximity_packet(address: str, rssi: int, data: bytes) -> Option
 
 
 class AirPodsBLEScanner:
-    def __init__(self, on_update: Callable[[AirPodsState, bool], None], rssi_threshold: int = -70):
+    def __init__(self, on_update: Callable[[AirPodsState, bool], None], rssi_threshold: int = -82):
         self.on_update = on_update
         self.rssi_threshold = rssi_threshold
         self._scanner: Optional[Any] = None
@@ -179,7 +179,7 @@ class AirPodsBLEScanner:
         best_id = None
         best_rssi = -999
         for mid, rec in list(self._models.items()):
-            if now - rec["last_seen"] > 12.0:
+            if now - rec["last_seen"] > 8.0:
                 continue
             if rec["rssi_ema"] > best_rssi:
                 best_rssi = rec["rssi_ema"]

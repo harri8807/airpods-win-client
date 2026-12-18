@@ -315,17 +315,14 @@ async function refreshAll() {
 function renderUpdateInfo(info) {
   if (!info) return;
   latestUpdateInfo = info;
-  const statusEl = $('aboutUpdateStatus');
   const banner = $('updateBanner');
 
   if (!info.ok) {
-    statusEl.innerHTML = `<span class="badge-tag orange">${escapeHtml(info.error || '检查失败')}</span>`;
     banner.classList.remove('show');
     return;
   }
 
   if (info.hasUpdate) {
-    statusEl.innerHTML = `<span class="badge-tag blue">有新版本 v${escapeHtml(info.latestVersion)}</span>`;
     $('updateBannerTitle').textContent = `发现新版本 v${info.latestVersion}`;
     $('updateBannerSub').textContent = info.asset
       ? `安装包：${info.asset.name}（点击自动下载更新）`
@@ -338,7 +335,6 @@ function renderUpdateInfo(info) {
     }
     banner.classList.add('show');
   } else {
-    statusEl.innerHTML = `<span class="badge-tag green">已是最新 (v${escapeHtml(info.currentVersion)})</span>`;
     banner.classList.remove('show');
   }
 }
@@ -350,10 +346,9 @@ async function loadSettings() {
   $('optAutoAudio').checked = Boolean(s.autoSwitchAudio);
   $('optStartup').checked = Boolean(s.launchAtStartup);
   $('optAutoUpdate').checked = s.autoCheckUpdate !== false;
-  $('inputGithubRepo').value = s.githubRepo || 'harri8807/airpods-win-client';
   applyTheme(s.theme || 'dark');
 
-  const ver = s.appVersion || '1.0.0';
+  const ver = s.appVersion || '1.0.1';
   const author = s.author || 'Huangsh';
   $('appVersionBadge').textContent = `v${ver}`;
   $('aboutVersion').textContent = `v${ver}`;
@@ -449,29 +444,12 @@ function bindEvents() {
     window.airpodsAPI.saveSettings({ autoCheckUpdate: e.target.checked });
   });
 
-  $('btnSaveRepo').addEventListener('click', () => {
-    const repo = $('inputGithubRepo').value.trim();
-    if (!repo || !repo.includes('/')) {
-      showToast('请输入正确的仓库名，例如 harri8807/airpods-win-client');
-      return;
-    }
-    window.airpodsAPI.saveSettings({ githubRepo: repo });
-    showToast(`已保存更新仓库：${repo}`);
-  });
-
-  $('btnOpenRepo').addEventListener('click', () => {
-    const repo = ($('inputGithubRepo').value.trim() || 'harri8807/airpods-win-client').replace(/^https?:\/\/github\.com\//i, '');
-    window.airpodsAPI.openExternal(`https://github.com/${repo}`);
-  });
-
   $('btnCheckUpdate').addEventListener('click', async () => {
     const btn = $('btnCheckUpdate');
     btn.disabled = true;
     btn.textContent = '检查中…';
-    $('aboutUpdateStatus').textContent = '正在连接 GitHub…';
     try {
-      const repo = $('inputGithubRepo').value.trim() || 'harri8807/airpods-win-client';
-      const res = await window.airpodsAPI.checkUpdate(repo);
+      const res = await window.airpodsAPI.checkUpdate('harri8807/airpods-win-client');
       renderUpdateInfo(res);
       if (!res.ok) {
         showToast(res.error || '检查更新失败');
@@ -525,6 +503,17 @@ function bindEvents() {
   window.airpodsAPI.onBleUpdate((data) => {
     currentBleState = data.state;
     renderHero();
+    renderDetails();
+  });
+
+  window.airpodsAPI.onStatusSync((status) => {
+    if (!status) return;
+    if (Array.isArray(status.btDevices)) currentBtDevices = status.btDevices;
+    if (Array.isArray(status.audioDevices)) currentAudioDevices = status.audioDevices;
+    if (status.bleState) currentBleState = status.bleState;
+    renderHero();
+    renderBtDevices();
+    renderAudioDevices();
     renderDetails();
   });
 

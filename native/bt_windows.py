@@ -9,6 +9,7 @@ try:
     from winrt.windows.devices.bluetooth import BluetoothDevice, BluetoothConnectionStatus
     from winrt.windows.devices.enumeration import (
         DeviceInformation,
+        DeviceInformationKind,
         DevicePairingResultStatus,
         DevicePairingKinds,
         DevicePairingProtectionLevel,
@@ -209,21 +210,33 @@ async def list_paired_devices() -> List[Dict[str, Any]]:
     return devices
 
 
-async def scan_unpaired_devices(timeout_sec: float = 6.0) -> List[Dict[str, Any]]:
+async def scan_unpaired_devices(timeout_sec: float = 10.0) -> List[Dict[str, Any]]:
     """Discover nearby unpaired Classic Bluetooth devices for the Pairing Wizard."""
     if not WINRT_BT_AVAILABLE:
         return []
 
     found: Dict[str, Dict[str, Any]] = {}
-    selector = BluetoothDevice.get_device_selector_from_pairing_state(False)
+    selector = (
+        'System.Devices.Aep.ProtocolId:="{e0cbf06c-cd8b-4647-bb8a-263b43f0f974}" '
+        'AND System.Devices.Aep.IsPaired:=System.StructuredQueryType.Boolean#False'
+    )
+    req_props = [
+        "System.ItemNameDisplay",
+        "System.Devices.Aep.DeviceAddress",
+        "System.Devices.Aep.IsConnected",
+        "System.Devices.Aep.CanPair",
+        "System.Devices.Aep.Bluetooth.IssueInquiry",
+    ]
 
     try:
-        watcher = DeviceInformation.create_watcher_aqs_filter(selector)
+        watcher = DeviceInformation.create_watcher_with_kind_aqs_filter_and_additional_properties(
+            selector,
+            req_props,
+            DeviceInformationKind.ASSOCIATION_ENDPOINT,
+        )
 
         def on_added(_w, info):
             name = (info.name or "").strip()
-            if not name:
-                return
             found[info.id] = {
                 "id": info.id,
                 "name": name,
@@ -233,7 +246,20 @@ async def scan_unpaired_devices(timeout_sec: float = 6.0) -> List[Dict[str, Any]
             }
 
         def on_updated(_w, update):
-            pass
+            entry = found.get(update.id)
+            if not entry:
+                return
+            try:
+                props = update.properties
+                if props and props.has_key("System.ItemNameDisplay"):
+                    new_name = str(props.lookup("System.ItemNameDisplay") or "").strip()
+                    if new_name:
+                        entry["name"] = new_name
+                        entry["isAppleAudio"] = _is_apple_audio_name(new_name)
+                if props and props.has_key("System.Devices.Aep.CanPair"):
+                    entry["canPair"] = bool(props.lookup("System.Devices.Aep.CanPair"))
+            except Exception:
+                pass
 
         token_added = watcher.add_added(on_added)
         token_updated = watcher.add_updated(on_updated)
@@ -248,8 +274,6 @@ async def scan_unpaired_devices(timeout_sec: float = 6.0) -> List[Dict[str, Any]
             infos = await DeviceInformation.find_all_async_aqs_filter(selector)
             for info in infos:
                 name = (info.name or "").strip()
-                if not name:
-                    continue
                 found[info.id] = {
                     "id": info.id,
                     "name": name,
@@ -260,9 +284,32 @@ async def scan_unpaired_devices(timeout_sec: float = 6.0) -> List[Dict[str, Any]
         except Exception:
             pass
 
-    results = list(found.values())
-    results.sort(key=lambda d: (not d["isAppleAudio"], d["name"].lower()))
-    return results
+    # Resolve real names & audio class for discovered devices (Classic BT often resolves names late)
+    resolved: List[Dict[str, Any]] = []
+    for dev_id, entry in list(found.items()):
+        try:
+            bt_dev = await BluetoothDevice.from_id_async(dev_id)
+            if bt_dev:
+                bt_name = (bt_dev.name or "").strip()
+                if bt_name:
+                    entry["name"] = bt_name
+                cod = getattr(bt_dev, "class_of_device", None)
+                is_audio_cod = bool(cod and int(cod.major_class) == 4)
+                mac = _format_mac(bt_dev.bluetooth_address)
+                entry["address"] = mac
+                entry["isAudioDevice"] = is_audio_cod
+                entry["isAppleAudio"] = _is_apple_audio_name(entry["name"]) or is_audio_cod
+        except Exception:
+            pass
+
+        if entry["name"]:
+            resolved.append(entry)
+        elif entry.get("isAudioDevice") and entry.get("address"):
+            entry["name"] = f"蓝牙音频设备 ({entry['address']})"
+            resolved.append(entry)
+
+    resolved.sort(key=lambda d: (not d["isAppleAudio"], not d.get("isAudioDevice", False), d["name"].lower()))
+    return resolved
 
 
 PAIRING_STATUS_ZH = {

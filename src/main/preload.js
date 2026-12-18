@@ -53,4 +53,9 @@ contextBridge.exposeInMainWorld('airpodsAPI', {
     ipcRenderer.on('app:updateProgress', handler);
     return () => ipcRenderer.removeListener('app:updateProgress', handler);
   },
+  onStatusSync: (cb) => {
+    const handler = (_e, data) => cb(data);
+    ipcRenderer.on('app:statusSync', handler);
+    return () => ipcRenderer.removeListener('app:statusSync', handler);
+  },
 });

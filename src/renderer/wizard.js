@@ -31,13 +31,13 @@ async function runScan() {
   const list = $('foundList');
   const btnRescan = $('btnRescan');
   $('radarBox').style.display = 'grid';
-  $('scanStatusText').textContent = '正在扫描附近未配对的蓝牙设备（约 6 秒）…';
+  $('scanStatusText').textContent = '正在扫描附近未配对的蓝牙设备（约 10 秒，请保持白灯持续闪烁）…';
   list.innerHTML = '';
   btnRescan.disabled = true;
   btnRescan.textContent = '扫描中…';
 
   try {
-    const devices = await window.airpodsAPI.scanUnpaired(6);
+    const devices = await window.airpodsAPI.scanUnpaired(10);
     $('radarBox').style.display = 'none';
 
     if (!devices || !devices.length) {
