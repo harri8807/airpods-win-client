@@ -1,13 +1,34 @@
 const $ = (id) => document.getElementById(id);
+const i18n = window.AirPodsI18n;
 
 let latestAppleBt = null;
+let lastPayload = null;
+let currentLang = i18n.resolveLanguage('auto');
+
+function tr(key, vars) {
+  return i18n.t(currentLang, key, vars);
+}
+
+function applyLanguage(pref, resolvedLang) {
+  currentLang = resolvedLang || i18n.resolveLanguage(pref || 'auto');
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  document.title = tr('appTitlePopup');
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = tr(el.getAttribute('data-i18n'));
+  });
+  $('btnClosePop').title = tr('close');
+  if (lastPayload) renderPopup(lastPayload);
+}
 
 function renderPopup(payload) {
+  lastPayload = payload;
   const ble = payload.bleState;
   const btDevices = payload.btDevices || [];
   latestAppleBt = btDevices.find((d) => d.isAppleAudio) || null;
 
-  $('popTitle').textContent = latestAppleBt ? latestAppleBt.name : (ble ? ble.modelName : 'AirPods');
+  $('popTitle').textContent = latestAppleBt
+    ? latestAppleBt.name
+    : (ble ? i18n.localizeNativeText(ble.modelName, currentLang) : 'AirPods');
   $('popBadge').style.display = payload.simulated ? 'inline-block' : 'none';
 
   $('popIllustration').innerHTML = window.AirPodsIcons.airpodsSVG(
@@ -35,13 +56,13 @@ function renderPopup(payload) {
 
   const btn = $('btnPopConnect');
   if (!latestAppleBt) {
-    btn.textContent = '前往配对';
+    btn.textContent = tr('popupBtnPair');
     btn.className = 'btn btn-primary';
   } else if (latestAppleBt.connected) {
-    btn.textContent = '已连接 · 断开';
+    btn.textContent = tr('popupBtnDisconnect');
     btn.className = 'btn btn-secondary';
   } else {
-    btn.textContent = '一键连接';
+    btn.textContent = tr('popupBtnConnect');
     btn.className = 'btn btn-primary';
   }
 }
@@ -61,7 +82,7 @@ $('btnPopConnect').addEventListener('click', async () => {
   }
 
   btn.disabled = true;
-  btn.textContent = latestAppleBt.connected ? '正在断开…' : '正在连接…';
+  btn.textContent = latestAppleBt.connected ? tr('popupBtnDisconnecting') : tr('popupBtnConnecting');
   try {
     if (latestAppleBt.connected) {
       await window.airpodsAPI.disconnectBt(latestAppleBt.address);
@@ -70,7 +91,7 @@ $('btnPopConnect').addEventListener('click', async () => {
     }
     setTimeout(() => window.airpodsAPI.closePopup(), 700);
   } catch {
-    btn.textContent = '重试';
+    btn.textContent = tr('popupBtnRetry');
   } finally {
     btn.disabled = false;
   }
@@ -82,10 +103,14 @@ window.airpodsAPI.onPopupData((payload) => {
 
 window.airpodsAPI.getSettings().then((s) => {
   document.documentElement.setAttribute('data-theme', s && s.theme === 'light' ? 'light' : 'dark');
+  applyLanguage(s && s.language, s && s.resolvedLanguage);
 }).catch(() => {});
 
 window.airpodsAPI.onSettingsChanged((s) => {
   if (s && s.theme) {
     document.documentElement.setAttribute('data-theme', s.theme === 'light' ? 'light' : 'dark');
+  }
+  if (s && (s.language || s.resolvedLanguage)) {
+    applyLanguage(s.language, s.resolvedLanguage);
   }
 });

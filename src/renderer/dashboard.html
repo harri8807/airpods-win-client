@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirPods 伴侣</title>
+  <title>AirPods Companion</title>
   <link rel="stylesheet" href="styles/apple.css" />
 </head>
 <body>
@@ -11,20 +11,21 @@
     <header class="titlebar">
       <div class="titlebar-brand">
         <span id="brandDot" class="brand-dot idle"></span>
-        <span>AirPods 伴侣</span>
-        <span id="appVersionBadge" class="version-pill">v1.0.0</span>
+        <span data-i18n="appName">AirPods Companion</span>
+        <span id="appVersionBadge" class="version-pill">v1.0.5</span>
       </div>
       <div class="window-controls">
-        <button id="btnToggleTheme" class="win-btn" title="切换深色 / 浅色主题">☀️</button>
-        <button id="btnMinimize" class="win-btn" title="最小化">–</button>
-        <button id="btnHide" class="win-btn close" title="隐藏到系统托盘">×</button>
+        <button id="btnQuickLang" class="win-btn" style="width:auto;padding:0 8px;border-radius:99px;font-size:11px;font-weight:600;" title="Switch Language">EN</button>
+        <button id="btnToggleTheme" class="win-btn" title="Switch Theme">☀️</button>
+        <button id="btnMinimize" class="win-btn" title="Minimize">–</button>
+        <button id="btnHide" class="win-btn close" title="Hide to System Tray">×</button>
       </div>
     </header>
 
     <div class="tab-bar-wrap">
       <div class="segmented-control">
-        <button id="tabControlBtn" class="seg-btn active">控制中心</button>
-        <button id="tabDetailsBtn" class="seg-btn">设备详情</button>
+        <button id="tabControlBtn" class="seg-btn active" data-i18n="tabControl">Control Center</button>
+        <button id="tabDetailsBtn" class="seg-btn" data-i18n="tabDetails">Device Details</button>
       </div>
     </div>
 
@@ -34,10 +35,10 @@
       <section id="updateBanner" class="update-banner">
         <div class="update-banner-head">
           <div>
-            <div id="updateBannerTitle" style="font-size:13px;font-weight:600;">发现新版本</div>
-            <div id="updateBannerSub" class="item-sub">点击右侧按钮即可在线更新</div>
+            <div id="updateBannerTitle" style="font-size:13px;font-weight:600;">New Version Available</div>
+            <div id="updateBannerSub" class="item-sub">Click to update online</div>
           </div>
-          <button id="btnBannerInstall" class="btn btn-xs btn-primary">在线更新</button>
+          <button id="btnBannerInstall" class="btn btn-xs btn-primary" data-i18n="btnUpdateNow">Update Now</button>
         </div>
         <div id="updateNotes" class="update-notes" style="display:none;"></div>
         <div id="updateProgressTrack" class="progress-track">
@@ -49,10 +50,10 @@
       <section class="hero-card">
         <div class="hero-top">
           <div>
-            <div id="heroModelName" class="model-name">等待附近 AirPods</div>
-            <div id="heroSubtitle" class="item-sub" style="margin-top:2px;">打开耳机盒盖即可自动识别电量</div>
+            <div id="heroModelName" class="model-name">AirPods Not Connected</div>
+            <div id="heroSubtitle" class="item-sub" style="margin-top:2px;">Click "Pair AirPods" below to get started</div>
           </div>
-          <span id="heroStatusPill" class="status-pill">未检测到</span>
+          <span id="heroStatusPill" class="status-pill">Not Paired</span>
         </div>
 
         <div id="heroIllustration" class="airpods-stage"></div>
@@ -60,59 +61,59 @@
         <div id="batteryRow" class="battery-row">
           <div class="batt-item">
             <div id="ringLeft"></div>
-            <div class="batt-label">左耳 <span id="inEarLeft" class="in-ear-chip" style="display:none;">佩戴中</span></div>
+            <div class="batt-label"><span data-i18n="leftPod">Left</span> <span id="inEarLeft" class="in-ear-chip" style="display:none;" data-i18n="inEarBadge">In Ear</span></div>
           </div>
           <div class="batt-item">
             <div id="ringRight"></div>
-            <div class="batt-label">右耳 <span id="inEarRight" class="in-ear-chip" style="display:none;">佩戴中</span></div>
+            <div class="batt-label"><span data-i18n="rightPod">Right</span> <span id="inEarRight" class="in-ear-chip" style="display:none;" data-i18n="inEarBadge">In Ear</span></div>
           </div>
           <div class="batt-item">
             <div id="ringCase"></div>
-            <div class="batt-label">充电盒</div>
+            <div class="batt-label" data-i18n="chargingCase">Case</div>
           </div>
         </div>
 
         <div class="btn-row">
-          <button id="btnPrimaryConnect" class="btn btn-primary">配对 AirPods</button>
-          <button id="btnPreviewPopup" class="btn btn-secondary" title="预览开盖弹窗效果">预览弹窗</button>
+          <button id="btnPrimaryConnect" class="btn btn-primary" data-i18n="btnFirstPair">Pair AirPods</button>
+          <button id="btnPreviewPopup" class="btn btn-secondary" data-i18n="btnPreviewPopup">Preview Popup</button>
         </div>
       </section>
 
       <!-- Paired Bluetooth Devices -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">已配对蓝牙设备</span>
+          <span class="card-title" data-i18n="cardPairedBt">Paired Bluetooth Devices</span>
           <div style="display:flex;gap:6px;">
-            <button id="btnOpenWizard" class="icon-link">+ 配对新耳机</button>
-            <button id="btnRefreshBt" class="icon-link">刷新</button>
+            <button id="btnOpenWizard" class="icon-link" data-i18n="btnPairNew">+ Pair New</button>
+            <button id="btnRefreshBt" class="icon-link" data-i18n="btnRefresh">Refresh</button>
           </div>
         </div>
         <div id="btList" class="list">
-          <div class="empty-hint">正在扫描已配对设备…</div>
+          <div class="empty-hint" data-i18n="scanningPaired">Scanning paired devices…</div>
         </div>
       </section>
 
       <!-- Audio Output Switcher -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">音频输出设备（点击一键切换）</span>
-          <button id="btnRefreshAudio" class="icon-link">刷新</button>
+          <span class="card-title" data-i18n="cardAudioOutput">Audio Output Devices (Click to Switch)</span>
+          <button id="btnRefreshAudio" class="icon-link" data-i18n="btnRefresh">Refresh</button>
         </div>
         <div id="audioList" class="list">
-          <div class="empty-hint">正在加载音频设备…</div>
+          <div class="empty-hint" data-i18n="loadingAudio">Loading audio devices…</div>
         </div>
       </section>
 
       <!-- Smart Features & Preferences -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">智能体验设置</span>
+          <span class="card-title" data-i18n="cardSettings">Smart Experience & Preferences</span>
         </div>
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">入耳检测（自动暂停 / 恢复）</div>
-            <div class="setting-desc">摘下双耳自动暂停播放，重新佩戴后继续</div>
+            <div class="setting-label" data-i18n="setInEarTitle">In-Ear Detection (Auto Pause / Resume)</div>
+            <div class="setting-desc" data-i18n="setInEarDesc">Pause media when both earbuds are removed, resume when worn</div>
           </div>
           <label class="ios-switch">
             <input type="checkbox" id="optInEar" checked />
@@ -122,8 +123,8 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">开盖自动弹窗</div>
-            <div class="setting-desc">检测到耳机开盖时在右下角弹出电量卡片</div>
+            <div class="setting-label" data-i18n="setPopupTitle">Open-Case Auto Popup</div>
+            <div class="setting-desc" data-i18n="setPopupDesc">Show iOS-style battery card in bottom-right when lid opens</div>
           </div>
           <label class="ios-switch">
             <input type="checkbox" id="optPopup" checked />
@@ -133,8 +134,8 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">连接后自动切换音频输出</div>
-            <div class="setting-desc">一键连接 AirPods 后自动设为默认播放设备</div>
+            <div class="setting-label" data-i18n="setAutoAudioTitle">Auto Switch Audio Output</div>
+            <div class="setting-desc" data-i18n="setAutoAudioDesc">Automatically set AirPods as default output when connected</div>
           </div>
           <label class="ios-switch">
             <input type="checkbox" id="optAutoAudio" checked />
@@ -144,19 +145,31 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">界面外观主题</div>
-            <div class="setting-desc">支持深色与浅色磨砂玻璃，同步应用到弹窗与向导</div>
+            <div class="setting-label" data-i18n="setThemeTitle">Appearance Theme</div>
+            <div class="setting-desc" data-i18n="setThemeDesc">Frosted-glass Dark & Light modes synced across all windows</div>
           </div>
           <div style="display:flex;gap:4px;">
-            <button id="btnThemeDark" class="btn btn-xs btn-secondary">深色</button>
-            <button id="btnThemeLight" class="btn btn-xs btn-secondary">浅色</button>
+            <button id="btnThemeDark" class="btn btn-xs btn-secondary" data-i18n="themeDark">Dark</button>
+            <button id="btnThemeLight" class="btn btn-xs btn-secondary" data-i18n="themeLight">Light</button>
           </div>
         </div>
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">开机自动启动</div>
-            <div class="setting-desc">随 Windows 启动并在托盘静默运行</div>
+            <div class="setting-label" data-i18n="setLangTitle">Display Language</div>
+            <div class="setting-desc" data-i18n="setLangDesc">Follow system language by default (non-Chinese defaults to English)</div>
+          </div>
+          <div style="display:flex;gap:4px;">
+            <button id="btnLangAuto" class="btn btn-xs btn-secondary" data-i18n="langAuto">Auto</button>
+            <button id="btnLangEn" class="btn btn-xs btn-secondary" data-i18n="langEn">English</button>
+            <button id="btnLangZh" class="btn btn-xs btn-secondary" data-i18n="langZh">简体中文</button>
+          </div>
+        </div>
+
+        <div class="setting-row">
+          <div>
+            <div class="setting-label" data-i18n="setStartupTitle">Launch at Windows Startup</div>
+            <div class="setting-desc" data-i18n="setStartupDesc">Start silently in the system tray when Windows boots</div>
           </div>
           <label class="ios-switch">
             <input type="checkbox" id="optStartup" />
@@ -166,8 +179,8 @@
 
         <div class="setting-row">
           <div>
-            <div class="setting-label">启动时自动检查更新</div>
-            <div class="setting-desc">自动检测 GitHub Releases 新版本</div>
+            <div class="setting-label" data-i18n="setAutoUpdateTitle">Check Updates on Startup</div>
+            <div class="setting-desc" data-i18n="setAutoUpdateDesc">Automatically check GitHub Releases for new versions</div>
           </div>
           <label class="ios-switch">
             <input type="checkbox" id="optAutoUpdate" checked />
@@ -176,40 +189,40 @@
         </div>
       </section>
 
-      <!-- About & Online Update Card -->
+      <!-- About Card -->
       <section class="card">
         <div class="card-header">
-          <span class="card-title">关于</span>
-          <button id="btnCheckUpdate" class="icon-link">检查更新</button>
+          <span class="card-title" data-i18n="cardAbout">About</span>
+          <button id="btnCheckUpdate" class="icon-link" data-i18n="btnCheckUpdate">Check Updates</button>
         </div>
         <div class="kv-list">
           <div class="kv-row">
-            <span class="kv-key">Author</span>
+            <span class="kv-key" data-i18n="labelAuthor">Author</span>
             <span id="aboutAuthor" class="kv-val">Huangsh</span>
           </div>
           <div class="kv-row">
-            <span class="kv-key">当前版本</span>
-            <span id="aboutVersion" class="kv-val mono">v1.0.4</span>
+            <span class="kv-key" data-i18n="labelVersion">Current Version</span>
+            <span id="aboutVersion" class="kv-val mono">v1.0.5</span>
           </div>
         </div>
       </section>
 
-      <div id="footerVersion" class="footer-version">AirPods 伴侣 · v1.0.0 · Author: Huangsh</div>
+      <div id="footerVersion" class="footer-version">AirPods Companion · v1.0.4 · Author: Huangsh</div>
       </div>
 
       <!-- Device Details Tab -->
       <div id="panelDetails" class="tab-panel">
         <section class="card">
           <div class="card-header">
-            <span class="card-title">设备身份与硬件信息</span>
-            <button id="btnRefreshDetails" class="icon-link">刷新</button>
+            <span class="card-title" data-i18n="detailsIdentityTitle">Device Identity & Hardware</span>
+            <button id="btnRefreshDetails" class="icon-link" data-i18n="btnRefresh">Refresh</button>
           </div>
           <div id="detailsIdentity" class="kv-list"></div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <span class="card-title">实时 BLE 电量与传感器状态</span>
+            <span class="card-title" data-i18n="detailsSensorsTitle">Live BLE Battery & Sensors</span>
             <span id="detailsBleAge" class="item-sub">--</span>
           </div>
           <div id="detailsSensors" class="kv-list"></div>
@@ -217,17 +230,17 @@
 
         <section class="card">
           <div class="card-header">
-            <span class="card-title">关联音频通道与系统端点</span>
+            <span class="card-title" data-i18n="detailsAudioTitle">Associated Audio Endpoints</span>
           </div>
           <div id="detailsAudio" class="kv-list"></div>
         </section>
 
         <section class="card">
           <div class="card-header">
-            <span class="card-title">原始 Apple BLE 广播帧（0x004C）</span>
-            <button id="btnCopyHex" class="icon-link">复制 Hex</button>
+            <span class="card-title" data-i18n="detailsRawHexTitle">Raw Apple BLE Frame (0x004C)</span>
+            <button id="btnCopyHex" class="icon-link" data-i18n="btnCopyHex">Copy Hex</button>
           </div>
-          <div id="detailsRawHex" class="raw-hex-box">暂未收到 BLE 广播帧（打开耳机盒盖或佩戴耳机即可捕获）</div>
+          <div id="detailsRawHex" class="raw-hex-box">--</div>
         </section>
       </div>
     </main>
@@ -235,6 +248,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="icons.js"></script>
   <script src="dashboard.js"></script>
 </body>

@@ -21,10 +21,14 @@ function isNewerVersion(latest, current) {
   return false;
 }
 
-async function checkForUpdates({ repo, currentVersion }) {
+async function checkForUpdates({ repo, currentVersion, lang = 'en' }) {
+  const isZh = lang === 'zh';
   const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
   if (!cleanRepo || !cleanRepo.includes('/')) {
-    return { ok: false, error: 'GitHub 仓库格式不正确（示例：Huangsh/airpods-win-client）' };
+    return {
+      ok: false,
+      error: isZh ? 'GitHub 仓库格式不正确' : 'Invalid GitHub repository format',
+    };
   }
 
   const apiUrl = `https://api.github.com/repos/${cleanRepo}/releases/latest`;
@@ -48,12 +52,12 @@ async function checkForUpdates({ repo, currentVersion }) {
         latestVersion: currentVersion,
         repo: cleanRepo,
         noReleaseYet: true,
-        message: '仓库暂未发布 GitHub Release，当前已是最新版本',
+        message: isZh ? '暂未发布 GitHub Release，当前已是最新版本' : 'No GitHub Release published yet — you are up to date',
       };
     }
 
     if (!resp.ok) {
-      return { ok: false, error: `GitHub API 返回状态码 ${resp.status}` };
+      return { ok: false, error: isZh ? `GitHub API 返回状态码 ${resp.status}` : `GitHub API returned HTTP ${resp.status}` };
     }
 
     const rel = await resp.json();
@@ -90,12 +94,15 @@ async function checkForUpdates({ repo, currentVersion }) {
   } catch (err) {
     return {
       ok: false,
-      error: err.name === 'AbortError' ? '连接 GitHub 超时，请检查网络或代理设置' : `检查更新失败：${err.message}`,
+      error: err.name === 'AbortError'
+        ? (isZh ? '连接 GitHub 超时，请检查网络或代理设置' : 'Timed out connecting to GitHub. Check your network.')
+        : (isZh ? `检查更新失败：${err.message}` : `Update check failed: ${err.message}`),
     };
   }
 }
 
-async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress) {
+async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress, lang = 'en') {
+  const isZh = lang === 'zh';
   // 1. If a Windows .exe or .zip asset exists on the GitHub Release, download it with progress
   if (updateInfo && updateInfo.asset && updateInfo.asset.downloadUrl) {
     const { name, downloadUrl } = updateInfo.asset;
@@ -104,7 +111,7 @@ async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress) {
       headers: { 'User-Agent': 'airpods-win-client-updater' },
     });
     if (!resp.ok) {
-      throw new Error(`下载更新包失败（HTTP ${resp.status}）`);
+      throw new Error(isZh ? `下载更新包失败（HTTP ${resp.status}）` : `Download failed (HTTP ${resp.status})`);
     }
 
     const total = Number(resp.headers.get('content-length')) || updateInfo.asset.size || 0;
@@ -130,12 +137,23 @@ async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress) {
     if (/\.exe$/i.test(destPath)) {
       const openErr = await shell.openPath(destPath);
       if (openErr) {
-        throw new Error(`启动安装包失败：${openErr}`);
+        throw new Error(isZh ? `启动安装包失败：${openErr}` : `Failed to launch installer: ${openErr}`);
       }
-      return { ok: true, mode: 'installer', shouldQuit: true, path: destPath, message: '安装程序已启动，即将退出旧版本进行覆盖安装…' };
+      return {
+        ok: true,
+        mode: 'installer',
+        shouldQuit: true,
+        path: destPath,
+        message: isZh ? '安装程序已启动，即将退出旧版本进行覆盖安装…' : 'Installer launched — closing app to complete upgrade…',
+      };
     }
     shell.showItemInFolder(destPath);
-    return { ok: true, mode: 'archive', path: destPath, message: '更新压缩包已下载，已在文件夹中打开' };
+    return {
+      ok: true,
+      mode: 'archive',
+      path: destPath,
+      message: isZh ? '更新压缩包已下载，已在文件夹中打开' : 'Update archive downloaded and revealed in folder',
+    };
   }
 
   // 2. Source-code git repo fallback: pull latest commits if .git exists
@@ -146,16 +164,24 @@ async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress) {
         else resolve(stdout.trim());
       });
     });
-    return { ok: true, mode: 'git_pull', message: `已通过 git pull 更新源码：${gitOut || '完成'}，请重启应用` };
+    return {
+      ok: true,
+      mode: 'git_pull',
+      message: isZh ? `已通过 git pull 更新源码：${gitOut || '完成'}，请重启应用` : `Updated via git pull: ${gitOut || 'done'}. Please restart.`,
+    };
   }
 
   // 3. Fallback: open GitHub Releases page in browser
   if (updateInfo && updateInfo.htmlUrl) {
     await shell.openExternal(updateInfo.htmlUrl);
-    return { ok: true, mode: 'browser', message: '已在浏览器打开 GitHub Release 下载页' };
+    return {
+      ok: true,
+      mode: 'browser',
+      message: isZh ? '已在浏览器打开 GitHub Release 下载页' : 'Opened GitHub Release page in browser',
+    };
   }
 
-  return { ok: false, error: '未找到可用的更新包地址' };
+  return { ok: false, error: isZh ? '未找到可用的更新包地址' : 'No download URL available' };
 }
 
 module.exports = {

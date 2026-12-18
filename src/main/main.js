@@ -4,6 +4,7 @@ const fs = require('fs');
 const { NativeBridge } = require('./bridge');
 const { createTrayIcon } = require('./trayIcon');
 const { checkForUpdates, downloadAndInstallUpdate } = require('./updater');
+const { resolveLanguage, t, localizeNativeText } = require('../shared/i18n');
 const pkg = require('../../package.json');
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
@@ -17,9 +18,26 @@ const DEFAULT_SETTINGS = {
   launchAtStartup: false,
   popupAutoHideSec: 8,
   theme: 'dark',
+  language: 'auto',
   autoCheckUpdate: true,
   githubRepo: 'harri8807/airpods-win-client',
 };
+
+function getCurrentLang() {
+  return resolveLanguage(settings.language, app.getLocale());
+}
+
+function getEnrichedSettings() {
+  const systemLocale = app.getLocale();
+  return {
+    ...settings,
+    systemLocale,
+    resolvedLanguage: resolveLanguage(settings.language, systemLocale),
+    appVersion: pkg.version || app.getVersion(),
+    author: pkg.author || 'Huangsh',
+    latestUpdate: latestUpdateInfo,
+  };
+}
 
 let latestUpdateInfo = null;
 
@@ -66,9 +84,9 @@ function saveSettings(patch = {}) {
     }).catch(() => {});
   }
 
-  broadcast('app:settingsChanged', settings);
+  broadcast('app:settingsChanged', getEnrichedSettings());
   updateTrayMenu();
-  return settings;
+  return getEnrichedSettings();
 }
 
 function broadcast(channel, payload) {
@@ -223,13 +241,14 @@ function createWizardWindow() {
   });
 }
 
-function formatBatterySummary(ble) {
+function formatBatterySummary(ble, lang) {
   if (!ble) return null;
   const parts = [];
-  if (ble.leftBattery != null) parts.push(`左 ${ble.leftBattery}%`);
-  if (ble.rightBattery != null) parts.push(`右 ${ble.rightBattery}%`);
-  if (ble.hasCase && ble.caseBattery != null) parts.push(`盒 ${ble.caseBattery}%`);
-  return parts.length ? `${ble.modelName} · ${parts.join('  ')}` : ble.modelName;
+  if (ble.leftBattery != null) parts.push(t(lang, 'trayBattL', { v: ble.leftBattery }));
+  if (ble.rightBattery != null) parts.push(t(lang, 'trayBattR', { v: ble.rightBattery }));
+  if (ble.hasCase && ble.caseBattery != null) parts.push(t(lang, 'trayBattC', { v: ble.caseBattery }));
+  const model = localizeNativeText(ble.modelName, lang);
+  return parts.length ? `${model} · ${parts.join('  ')}` : model;
 }
 
 function hasConnectedAppleDevice() {
@@ -239,16 +258,19 @@ function hasConnectedAppleDevice() {
 function updateTrayMenu() {
   if (!tray) return;
 
+  const lang = getCurrentLang();
   const hasConnectedApple = hasConnectedAppleDevice();
   tray.setImage(createTrayIcon(hasConnectedApple));
 
-  const battLine = hasConnectedApple ? formatBatterySummary(latestBleState) : null;
-  tray.setToolTip(battLine ? `AirPods 伴侣\n${battLine}` : 'AirPods 伴侣 - 点击打开控制中心');
+  const battLine = hasConnectedApple ? formatBatterySummary(latestBleState, lang) : null;
+  tray.setToolTip(
+    battLine ? `${t(lang, 'appName')}\n${battLine}` : t(lang, 'trayTooltipDefault')
+  );
 
   const appleDevices = latestBtDevices.filter((d) => d.isAppleAudio);
   const deviceItems = appleDevices.length
     ? appleDevices.map((dev) => ({
-        label: `${dev.connected ? '● 已连接' : '○ 未连接'}  ${dev.name}（点击${dev.connected ? '断开' : '连接'}）`,
+        label: `${dev.connected ? t(lang, 'trayConnectedPrefix') : t(lang, 'trayDisconnectedPrefix')}  ${dev.name} (${dev.connected ? t(lang, 'trayClickDisconnect') : t(lang, 'trayClickConnect')})`,
         click: async () => {
           try {
             if (dev.connected) {
@@ -260,7 +282,7 @@ function updateTrayMenu() {
           } catch {}
         },
       }))
-    : [{ label: '尚未配对 AirPods（点击下方配对向导）', enabled: false }];
+    : [{ label: t(lang, 'trayNoPaired'), enabled: false }];
 
   const audioSubmenu = latestAudioDevices.length
     ? latestAudioDevices.map((a) => ({
@@ -272,17 +294,17 @@ function updateTrayMenu() {
           } catch {}
         },
       }))
-    : [{ label: '未检测到音频输出设备', enabled: false }];
+    : [{ label: t(lang, 'trayNoAudio'), enabled: false }];
 
   const template = [
     ...(battLine ? [{ label: battLine, enabled: false }, { type: 'separator' }] : []),
     ...deviceItems,
     { type: 'separator' },
-    { label: '切换音频输出', submenu: audioSubmenu },
-    { label: '打开控制中心', click: () => createDashboardWindow() },
-    { label: '首次配对向导', click: () => createWizardWindow() },
+    { label: t(lang, 'trayAudioMenu'), submenu: audioSubmenu },
+    { label: t(lang, 'trayOpenDashboard'), click: () => createDashboardWindow() },
+    { label: t(lang, 'trayOpenWizard'), click: () => createWizardWindow() },
     {
-      label: '预览开盖弹窗',
+      label: t(lang, 'trayPreviewPopup'),
       click: async () => {
         try {
           await bridge.call('simulate_popup', {});
@@ -291,20 +313,20 @@ function updateTrayMenu() {
     },
     { type: 'separator' },
     {
-      label: '入耳检测（摘下自动暂停）',
+      label: t(lang, 'trayInEar'),
       type: 'checkbox',
       checked: settings.inEarDetection,
       click: (item) => saveSettings({ inEarDetection: item.checked }),
     },
     {
-      label: '开盖自动弹窗',
+      label: t(lang, 'trayAutoPopup'),
       type: 'checkbox',
       checked: settings.showPopupOnLidOpen,
       click: (item) => saveSettings({ showPopupOnLidOpen: item.checked }),
     },
     { type: 'separator' },
     {
-      label: '退出 AirPods 伴侣',
+      label: t(lang, 'trayQuit'),
       click: () => {
         isQuitting = true;
         app.quit();
@@ -453,22 +475,14 @@ function setupIPC() {
     return bridge.call('simulate_popup', opts);
   });
 
-  ipcMain.handle('app:getSettings', () => ({
-    ...settings,
-    appVersion: pkg.version || app.getVersion(),
-    author: pkg.author || 'Huangsh',
-    latestUpdate: latestUpdateInfo,
-  }));
-  ipcMain.handle('app:saveSettings', (_e, patch) => ({
-    ...saveSettings(patch),
-    appVersion: pkg.version || app.getVersion(),
-    author: pkg.author || 'Huangsh',
-  }));
+  ipcMain.handle('app:getSettings', () => getEnrichedSettings());
+  ipcMain.handle('app:saveSettings', (_e, patch) => saveSettings(patch));
   ipcMain.handle('app:checkUpdate', async (_e, repoOverride) => {
     const repo = repoOverride || settings.githubRepo || 'harri8807/airpods-win-client';
     const res = await checkForUpdates({
       repo,
       currentVersion: pkg.version || app.getVersion(),
+      lang: getCurrentLang(),
     });
     if (res.ok) {
       latestUpdateInfo = res;
@@ -480,7 +494,7 @@ function setupIPC() {
     const info = updateInfo || latestUpdateInfo;
     const res = await downloadAndInstallUpdate(info, PROJECT_ROOT, (progress) => {
       broadcast('app:updateProgress', progress);
-    });
+    }, getCurrentLang());
     if (res && res.ok && res.shouldQuit) {
       setTimeout(() => {
         isQuitting = true;

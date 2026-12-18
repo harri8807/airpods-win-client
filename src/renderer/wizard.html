@@ -172,10 +172,10 @@
     <header class="titlebar">
       <div class="titlebar-brand">
         <span class="brand-dot"></span>
-        <span>首次配对向导</span>
+        <span data-i18n="wizTitle">First-Time Pairing Wizard</span>
       </div>
       <div class="window-controls">
-        <button id="btnCloseWiz" class="win-btn close" title="关闭">×</button>
+        <button id="btnCloseWiz" class="win-btn close" title="Close">×</button>
       </div>
     </header>
 
@@ -188,31 +188,31 @@
 
       <!-- Step 1: Enter Pairing Mode -->
       <section id="step1" class="step-pane active">
-        <div class="wiz-title">让 AirPods 进入配对模式</div>
-        <div class="wiz-desc">请先确保 Windows 电脑蓝牙已开启，然后按以下方式让耳机指示灯呈白色闪烁：</div>
+        <div class="wiz-title" data-i18n="wizStep1Title">Put AirPods into Pairing Mode</div>
+        <div class="wiz-desc" data-i18n="wizStep1Desc">Make sure Windows Bluetooth is enabled, then follow the steps below until the status light flashes white:</div>
 
         <div class="guide-box">
           <div id="wizIllustration"></div>
-          <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;font-weight:500;">
+          <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;font-weight:500;">
             <span class="led-pulse"></span>
-            <span>等待充电盒指示灯呈白色闪烁</span>
+            <span data-i18n="wizLedHint">Wait until the status light flashes white</span>
           </div>
           <div class="guide-tips">
-            <div>• <b>AirPods / AirPods Pro</b>：打开盒盖，长按充电盒背面按钮约 3 秒。</div>
-            <div>• <b>AirPods 4（无实体键）</b>：打开盒盖，双击充电盒正面指示灯处。</div>
-            <div>• <b>AirPods Max</b>：长按机身顶部的噪声控制按钮约 3 秒。</div>
+            <div id="tipAirPods"></div>
+            <div id="tipAirPods4"></div>
+            <div id="tipAirPodsMax"></div>
           </div>
         </div>
 
         <div class="btn-row" style="margin-top:auto;">
-          <button id="btnStartScan" class="btn btn-primary">白灯已闪烁，开始搜索</button>
+          <button id="btnStartScan" class="btn btn-primary" data-i18n="wizBtnStartScan">Light Flashing White — Start Scan</button>
         </div>
       </section>
 
       <!-- Step 2: Live Bluetooth Discovery -->
       <section id="step2" class="step-pane">
-        <div class="wiz-title">正在搜索附近蓝牙耳机</div>
-        <div id="scanStatusText" class="wiz-desc">正在扫描未配对的蓝牙设备，请保持耳机盒盖开启…</div>
+        <div class="wiz-title" data-i18n="wizStep2Title">Searching Nearby Bluetooth Earbuds</div>
+        <div id="scanStatusText" class="wiz-desc"></div>
 
         <div id="radarBox" class="radar-wrap">
           <div class="radar-ring"></div>
@@ -223,19 +223,19 @@
         <div id="foundList" class="found-list"></div>
 
         <div class="btn-row" style="margin-top:auto;">
-          <button id="btnBackStep1" class="btn btn-secondary">返回引导</button>
-          <button id="btnRescan" class="btn btn-primary">重新扫描</button>
+          <button id="btnBackStep1" class="btn btn-secondary" data-i18n="wizBtnBack">Back</button>
+          <button id="btnRescan" class="btn btn-primary" data-i18n="wizBtnRescan">Rescan</button>
         </div>
       </section>
 
       <!-- Step 3: Paired Successfully -->
       <section id="step3" class="step-pane">
         <div class="success-check">✓</div>
-        <div class="wiz-title">配对成功！</div>
-        <div id="pairedNameDesc" class="wiz-desc">你的 AirPods 已与本机配对完成。现在可以在系统托盘一键连接，开盖也会自动弹窗显示电量。</div>
+        <div class="wiz-title" data-i18n="wizStep3Title">Paired Successfully!</div>
+        <div id="pairedNameDesc" class="wiz-desc"></div>
 
         <div class="btn-row" style="margin-top:auto;">
-          <button id="btnFinishWiz" class="btn btn-primary">返回控制中心</button>
+          <button id="btnFinishWiz" class="btn btn-primary" data-i18n="wizBtnFinish">Back to Control Center</button>
         </div>
       </section>
     </div>
@@ -243,6 +243,7 @@
 
   <div id="toast" class="toast"></div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="icons.js"></script>
   <script src="wizard.js"></script>
 </body>

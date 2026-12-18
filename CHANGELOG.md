@@ -2,6 +2,11 @@
 
 All notable changes to **AirPods Win Client** are documented in this file.
 
+## v1.0.5
+- **Full Bilingual i18n (English & Simplified Chinese)**: Automatically follows the Windows system locale by default (Chinese locales display Simplified Chinese; all other unmatched locales default to English).
+- **Live Language Switcher**: Added a quick `EN / 中` toggle in the titlebar and an `Auto / English / 简体中文` selector in Settings, synchronized in real time across the Control Center, Device Details, Open-Case Popup, Pairing Wizard, System Tray menu, and updater notifications.
+- **完整中英文双语版本**：默认跟随系统语言自动展示（中文系统显示简体中文，其余未匹配语言默认展示英语），标题栏与设置页支持随时一键切换，所有窗口与系统托盘菜单实时联动。
+
 ## v1.0.4
 - **Forget Device (`unpair_async`)**: Added a "Forget" button next to each paired Bluetooth device with a confirmation dialog, automatic A2DP/HFP service disconnect, and WinRT `unpair_async()` removal from Windows Bluetooth.
 - **Connection-Aware BLE Sync**: Paused live BLE battery, Device Details, tray tooltip, and in-ear detection updates whenever no paired headset is connected, eliminating office multi-AirPods interference.

@@ -2,7 +2,7 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
-> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.4`
+> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.5`
 >
 > **Verified Hardware**: Fully tested on **AirPods (2nd generation)** and **AirPods 4 (Active Noise Cancellation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
 

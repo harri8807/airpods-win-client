@@ -106,9 +106,9 @@
     <div class="popup-head">
       <div style="display:flex;align-items:center;">
         <span id="popTitle" class="popup-title">AirPods Pro</span>
-        <span id="popBadge" class="popup-badge" style="display:none;">预览</span>
+        <span id="popBadge" class="popup-badge" style="display:none;" data-i18n="popupPreviewBadge">Preview</span>
       </div>
-      <button id="btnClosePop" class="win-btn" title="关闭">×</button>
+      <button id="btnClosePop" class="win-btn" title="Close">×</button>
     </div>
 
     <div class="popup-center">
@@ -116,25 +116,26 @@
       <div class="popup-rings">
         <div class="mini-batt">
           <div id="popLeft"></div>
-          <span>左耳</span>
+          <span data-i18n="leftPod">Left</span>
         </div>
         <div class="mini-batt">
           <div id="popRight"></div>
-          <span>右耳</span>
+          <span data-i18n="rightPod">Right</span>
         </div>
         <div id="popCaseWrap" class="mini-batt">
           <div id="popCase"></div>
-          <span>充电盒</span>
+          <span data-i18n="chargingCase">Case</span>
         </div>
       </div>
     </div>
 
     <div class="popup-actions">
-      <button id="btnPopConnect" class="btn btn-primary">一键连接</button>
-      <button id="btnPopOpenMain" class="btn btn-secondary">控制中心</button>
+      <button id="btnPopConnect" class="btn btn-primary" data-i18n="popupBtnConnect">Connect</button>
+      <button id="btnPopOpenMain" class="btn btn-secondary" data-i18n="popupBtnControlCenter">Control Center</button>
     </div>
   </div>
 
+  <script src="../shared/i18n.js"></script>
   <script src="icons.js"></script>
   <script src="popup.js"></script>
 </body>

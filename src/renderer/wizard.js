@@ -1,6 +1,26 @@
 const $ = (id) => document.getElementById(id);
+const i18n = window.AirPodsI18n;
 
+let currentLang = i18n.resolveLanguage('auto');
 let toastTimer = null;
+
+function tr(key, vars) {
+  return i18n.t(currentLang, key, vars);
+}
+
+function applyLanguage(pref, resolvedLang) {
+  currentLang = resolvedLang || i18n.resolveLanguage(pref || 'auto');
+  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  document.title = tr('appTitleWizard');
+
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    el.textContent = tr(el.getAttribute('data-i18n'));
+  });
+  $('btnCloseWiz').title = tr('close');
+  $('tipAirPods').innerHTML = tr('wizTipAirPods');
+  $('tipAirPods4').innerHTML = tr('wizTipAirPods4');
+  $('tipAirPodsMax').innerHTML = tr('wizTipAirPodsMax');
+}
 
 function showToast(text) {
   const el = $('toast');
@@ -31,20 +51,20 @@ async function runScan() {
   const list = $('foundList');
   const btnRescan = $('btnRescan');
   $('radarBox').style.display = 'grid';
-  $('scanStatusText').textContent = '正在扫描附近未配对的蓝牙设备（约 10 秒，请保持白灯持续闪烁）…';
+  $('scanStatusText').textContent = tr('wizScanningDesc');
   list.innerHTML = '';
   btnRescan.disabled = true;
-  btnRescan.textContent = '扫描中…';
+  btnRescan.textContent = tr('wizBtnScanning');
 
   try {
     const devices = await window.airpodsAPI.scanUnpaired(10);
     $('radarBox').style.display = 'none';
 
     if (!devices || !devices.length) {
-      $('scanStatusText').textContent = '暂未发现未配对的蓝牙设备，请确认耳机白灯闪烁且电脑蓝牙已开启。';
-      list.innerHTML = `<div class="empty-hint">未找到可配对设备，点击下方“重新扫描”再试一次</div>`;
+      $('scanStatusText').textContent = tr('wizNoDevicesDesc');
+      list.innerHTML = `<div class="empty-hint">${escapeHtml(tr('wizNoDevicesHint'))}</div>`;
     } else {
-      $('scanStatusText').textContent = `已发现 ${devices.length} 个附近蓝牙设备，点击右侧按钮一键配对：`;
+      $('scanStatusText').textContent = tr('wizFoundDesc', { n: devices.length });
       devices.forEach((dev) => {
         const row = document.createElement('div');
         row.className = `list-item ${dev.isAppleAudio ? 'active' : ''}`;
@@ -53,10 +73,10 @@ async function runScan() {
             <div class="item-icon">${dev.isAppleAudio ? '🎧' : '📶'}</div>
             <div class="item-meta">
               <div class="item-name">${escapeHtml(dev.name)}</div>
-              <div class="item-sub">${dev.isAppleAudio ? '检测到 Apple 蓝牙耳机' : '附近蓝牙设备'}</div>
+              <div class="item-sub">${dev.isAppleAudio ? tr('wizAppleTag') : tr('wizBtTag')}</div>
             </div>
           </div>
-          <button class="btn btn-xs btn-primary">立即配对</button>
+          <button class="btn btn-xs btn-primary">${tr('wizBtnPairNow')}</button>
         `;
         const pairBtn = row.querySelector('button');
         pairBtn.addEventListener('click', () => handlePair(dev, pairBtn));
@@ -65,32 +85,32 @@ async function runScan() {
     }
   } catch (err) {
     $('radarBox').style.display = 'none';
-    $('scanStatusText').textContent = '扫描失败，请确认本机具备蓝牙模块并已开启蓝牙。';
-    showToast(err.message || '蓝牙扫描失败');
+    $('scanStatusText').textContent = tr('wizScanFailDesc');
+    showToast(err.message || tr('wizScanFailDesc'));
   } finally {
     btnRescan.disabled = false;
-    btnRescan.textContent = '重新扫描';
+    btnRescan.textContent = tr('wizBtnRescan');
   }
 }
 
 async function handlePair(dev, btn) {
   btn.disabled = true;
-  btn.textContent = '配对中…';
+  btn.textContent = tr('wizBtnPairing');
   try {
     const res = await window.airpodsAPI.pairBt(dev.id);
     if (res && res.ok) {
-      $('pairedNameDesc').textContent = `“${dev.name}”已配对成功！你现在可以在控制中心或系统托盘中一键连接，开盖也会自动弹出电量卡片。`;
+      $('pairedNameDesc').textContent = tr('wizStep3Desc', { name: dev.name });
       goStep(3);
     } else {
-      showToast((res && res.error) || '配对未完成，请重试');
+      showToast((res && res.error) || tr('wizBtnRetryPair'));
       btn.disabled = false;
-      btn.textContent = '重试配对';
+      btn.textContent = tr('wizBtnRetryPair');
     }
   } catch (err) {
     const cleanMsg = String(err.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/i, '');
-    showToast(cleanMsg || '配对失败，请重试');
+    showToast(cleanMsg || tr('wizBtnRetryPair'));
     btn.disabled = false;
-    btn.textContent = '重试配对';
+    btn.textContent = tr('wizBtnRetryPair');
   }
 }
 
@@ -110,10 +130,16 @@ $('btnFinishWiz').addEventListener('click', () => {
 
 window.airpodsAPI.getSettings().then((s) => {
   document.documentElement.setAttribute('data-theme', s && s.theme === 'light' ? 'light' : 'dark');
-}).catch(() => {});
+  applyLanguage(s && s.language, s && s.resolvedLanguage);
+}).catch(() => {
+  applyLanguage('auto');
+});
 
 window.airpodsAPI.onSettingsChanged((s) => {
   if (s && s.theme) {
     document.documentElement.setAttribute('data-theme', s.theme === 'light' ? 'light' : 'dark');
+  }
+  if (s && (s.language || s.resolvedLanguage)) {
+    applyLanguage(s.language, s.resolvedLanguage);
   }
 });
