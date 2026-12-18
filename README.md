@@ -1,6 +1,6 @@
 # AirPods 伴侣（AirPods Win Client）
 
-> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.2`
+> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.3`
 >
 > **实测兼容设备**：已在 **AirPods（第 2 代）** 与 **AirPods 4（主动降噪）** 上完整实测通过（配对、一键连接/断开、实时电量、开盖弹窗、音频切换、入耳检测）。
 
@@ -41,3 +41,18 @@
    git push origin main --tags
    ```
 3. GitHub Actions 会自动打包 Windows 发行版压缩包并创建对应的 **GitHub Release**，所有客户端即可自动检测到新版本并支持一键在线更新。
+
+## 更新记录（Changelog）
+
+### `v1.0.3`
+- **无缝在线更新优化**：优先匹配下载 `Setup-*.exe` 安装包，并在拉起安装程序后自动停止后台桥接进程并退出旧版客户端，实现零冲突覆盖安装。
+
+### `v1.0.2`
+- **第二代 AirPods 全面适配**：改用 WinRT `AssociationEndpoint` 主动扫描并补全名称延迟解析，放宽 BLE 信号阈值至 `-82 dBm`，修复打包版 `bridge.exe` 启动时序导致的状态未同步问题。
+- **界面与文档打磨**：精简「关于」卡片，更新浅色主题高清首页截图，明确标注 AirPods 2 与 AirPods 4 实测通过。
+
+### `v1.0.1`
+- **独立 Windows `.exe` 打包发布**：引入 PyInstaller（内置独立 `bridge.exe`）与 `electron-builder`，同时提供安装版（`Setup.exe`）与绿色免安装版（`Portable.exe`），终端用户无需安装 Node.js 和 Python。
+
+### `v1.0.0`
+- 首个正式开源版本：苹果风磨砂玻璃控制中心、深色/浅色主题切换、系统托盘常驻一键连接/断开、BLE 开盖弹窗与电量缓存、设备详情面板、入耳检测自动暂停/恢复、首次配对向导与 GitHub Releases 自动更新。

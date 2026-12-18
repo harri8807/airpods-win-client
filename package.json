@@ -1,6 +1,6 @@
 {
   "name": "airpods-win-client",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "author": "Huangsh",
   "license": "MIT",
   "description": "Apple-style AirPods companion client for Windows with BLE battery popup, one-click connect, audio switching, in-ear detection, and pairing wizard.",
