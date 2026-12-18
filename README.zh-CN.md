@@ -2,7 +2,7 @@
 
 [English](./README.md) | **简体中文**
 
-> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.5`
+> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.6`
 >
 > **实测兼容设备**：已在 **AirPods（第 2 代）** 与 **AirPods 4（主动降噪）** 上完整实测通过（配对、一键连接/断开、实时电量、开盖弹窗、音频切换、入耳检测）。
 

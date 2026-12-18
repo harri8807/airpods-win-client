@@ -2,6 +2,10 @@
 
 All notable changes to **AirPods Win Client** are documented in this file.
 
+## v1.0.6
+- **Faster System-Proxy & Mirror Updater**: Switched update checks and downloads to Electron's native `net.fetch` (automatically honoring Windows system proxy / PAC), added automatic GitHub mirror fallback (`gh-proxy.com` / `ghfast.top`) when direct downloads stall or fail, displayed real-time download size & speed (`MB/s`), and added a one-click **Browser** download fallback button.
+- **极速在线更新升级**：改用 Electron 原生 `net.fetch` 自动遵循 Windows 系统代理/PAC，新增直连失败/低速自动切换国内 GitHub 加速镜像回退，实时显示已下载大小、网速与当前节点，并新增「浏览器下载」兜底按钮。
+
 ## v1.0.5
 - **Full Bilingual i18n (English & Simplified Chinese)**: Automatically follows the Windows system locale by default (Chinese locales display Simplified Chinese; all other unmatched locales default to English).
 - **Live Language Switcher**: Added a quick `EN / 中` toggle in the titlebar and an `Auto / English / 简体中文` selector in Settings, synchronized in real time across the Control Center, Device Details, Open-Case Popup, Pairing Wizard, System Tray menu, and updater notifications.
