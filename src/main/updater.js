@@ -61,11 +61,12 @@ async function checkForUpdates({ repo, currentVersion }) {
     const latestVersion = String(latestTag).replace(/^v/i, '');
     const hasUpdate = isNewerVersion(latestVersion, currentVersion);
 
-    // Pick best Windows installer/zip asset if attached to the release
+    // Prefer Windows Setup installer (.exe), then any other .exe, then .zip
     const assets = Array.isArray(rel.assets) ? rel.assets : [];
+    const setupAsset = assets.find((a) => /setup.*\.exe$/i.test(a.name || ''));
     const exeAsset = assets.find((a) => /\.exe$/i.test(a.name || ''));
     const zipAsset = assets.find((a) => /\.zip$/i.test(a.name || ''));
-    const bestAsset = exeAsset || zipAsset || null;
+    const bestAsset = setupAsset || exeAsset || zipAsset || null;
 
     return {
       ok: true,
@@ -127,8 +128,11 @@ async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress) {
     });
 
     if (/\.exe$/i.test(destPath)) {
-      await shell.openPath(destPath);
-      return { ok: true, mode: 'installer', path: destPath, message: '更新安装包已启动' };
+      const openErr = await shell.openPath(destPath);
+      if (openErr) {
+        throw new Error(`启动安装包失败：${openErr}`);
+      }
+      return { ok: true, mode: 'installer', shouldQuit: true, path: destPath, message: '安装程序已启动，即将退出旧版本进行覆盖安装…' };
     }
     shell.showItemInFolder(destPath);
     return { ok: true, mode: 'archive', path: destPath, message: '更新压缩包已下载，已在文件夹中打开' };

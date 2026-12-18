@@ -458,9 +458,17 @@ function setupIPC() {
   });
   ipcMain.handle('app:installUpdate', async (_e, updateInfo) => {
     const info = updateInfo || latestUpdateInfo;
-    return downloadAndInstallUpdate(info, PROJECT_ROOT, (progress) => {
+    const res = await downloadAndInstallUpdate(info, PROJECT_ROOT, (progress) => {
       broadcast('app:updateProgress', progress);
     });
+    if (res && res.ok && res.shouldQuit) {
+      setTimeout(() => {
+        isQuitting = true;
+        if (bridge) bridge.stop();
+        app.quit();
+      }, 600);
+    }
+    return res;
   });
   ipcMain.handle('app:openExternal', (_e, url) => {
     if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
