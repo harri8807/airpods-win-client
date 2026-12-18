@@ -34,16 +34,20 @@
       <!-- Auto-Update Available Banner -->
       <section id="updateBanner" class="update-banner">
         <div class="update-banner-head">
-          <div>
+          <div style="min-width:0;">
             <div id="updateBannerTitle" style="font-size:13px;font-weight:600;">New Version Available</div>
             <div id="updateBannerSub" class="item-sub">Click to update online</div>
           </div>
-          <button id="btnBannerInstall" class="btn btn-xs btn-primary" data-i18n="btnUpdateNow">Update Now</button>
+          <div style="display:flex;gap:5px;flex-shrink:0;">
+            <button id="btnBannerInstall" class="btn btn-xs btn-primary" data-i18n="btnUpdateNow">Update Now</button>
+            <button id="btnBannerBrowser" class="btn btn-xs btn-secondary" data-i18n="btnBrowserDownload">Browser</button>
+          </div>
         </div>
         <div id="updateNotes" class="update-notes" style="display:none;"></div>
         <div id="updateProgressTrack" class="progress-track">
           <div id="updateProgressFill" class="progress-fill"></div>
         </div>
+        <div id="updateSpeedLine" class="item-sub" style="display:none;font-family:Consolas,monospace;font-size:11px;"></div>
       </section>
 
       <!-- Hero AirPods Status Card -->

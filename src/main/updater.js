@@ -2,7 +2,21 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
-const { shell } = require('electron');
+const { shell, net } = require('electron');
+
+// Use Electron's Chromium network stack (automatically honors Windows system proxy & PAC)
+function getFetch() {
+  if (net && typeof net.fetch === 'function') {
+    return net.fetch.bind(net);
+  }
+  return fetch;
+}
+
+const MIRROR_CANDIDATES = [
+  { prefix: '', labelEn: 'Direct', labelZh: '直连' },
+  { prefix: 'https://gh-proxy.com/', labelEn: 'Mirror #1', labelZh: '镜像加速 #1' },
+  { prefix: 'https://ghfast.top/', labelEn: 'Mirror #2', labelZh: '镜像加速 #2' },
+];
 
 function parseSemver(v) {
   const cleaned = String(v || '0.0.0').replace(/^v/i, '').split('-')[0];
@@ -21,8 +35,17 @@ function isNewerVersion(latest, current) {
   return false;
 }
 
+function formatSpeed(bytesPerSec) {
+  if (!Number.isFinite(bytesPerSec) || bytesPerSec <= 0) return '0 KB/s';
+  if (bytesPerSec >= 1024 * 1024) {
+    return `${(bytesPerSec / (1024 * 1024)).toFixed(2)} MB/s`;
+  }
+  return `${Math.round(bytesPerSec / 1024)} KB/s`;
+}
+
 async function checkForUpdates({ repo, currentVersion, lang = 'en' }) {
   const isZh = lang === 'zh';
+  const fetchFn = getFetch();
   const cleanRepo = String(repo || '').trim().replace(/^https?:\/\/github\.com\//i, '').replace(/\.git$/i, '').replace(/^\/+|\/+$/g, '');
   if (!cleanRepo || !cleanRepo.includes('/')) {
     return {
@@ -35,7 +58,7 @@ async function checkForUpdates({ repo, currentVersion, lang = 'en' }) {
   try {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 12000);
-    const resp = await fetch(apiUrl, {
+    const resp = await fetchFn(apiUrl, {
       headers: {
         'User-Agent': `airpods-win-client/${currentVersion}`,
         Accept: 'application/vnd.github+json',
@@ -101,38 +124,146 @@ async function checkForUpdates({ repo, currentVersion, lang = 'en' }) {
   }
 }
 
-async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress, lang = 'en') {
-  const isZh = lang === 'zh';
-  // 1. If a Windows .exe or .zip asset exists on the GitHub Release, download it with progress
-  if (updateInfo && updateInfo.asset && updateInfo.asset.downloadUrl) {
-    const { name, downloadUrl } = updateInfo.asset;
-    const destPath = path.join(os.tmpdir(), name);
-    const resp = await fetch(downloadUrl, {
+async function downloadWithCandidate(url, destPath, expectedSize, sourceLabel, isLastCandidate, onProgress) {
+  const fetchFn = getFetch();
+  const controller = new AbortController();
+  const connectTimer = setTimeout(() => controller.abort(), 14000);
+
+  let resp;
+  try {
+    resp = await fetchFn(url, {
       headers: { 'User-Agent': 'airpods-win-client-updater' },
+      signal: controller.signal,
     });
-    if (!resp.ok) {
-      throw new Error(isZh ? `下载更新包失败（HTTP ${resp.status}）` : `Download failed (HTTP ${resp.status})`);
-    }
+  } finally {
+    clearTimeout(connectTimer);
+  }
 
-    const total = Number(resp.headers.get('content-length')) || updateInfo.asset.size || 0;
-    const reader = resp.body.getReader();
-    const out = fs.createWriteStream(destPath);
-    let received = 0;
+  if (!resp.ok || !resp.body) {
+    throw new Error(`HTTP ${resp.status}`);
+  }
 
+  const total = Number(resp.headers.get('content-length')) || expectedSize || 0;
+  const reader = resp.body.getReader();
+  const out = fs.createWriteStream(destPath);
+
+  let received = 0;
+  let lastEmitTs = Date.now();
+  let lastSpeedBytes = 0;
+  let lastSpeedTs = Date.now();
+  let slowWindowStart = null;
+  const startTs = Date.now();
+
+  try {
     while (true) {
       const { done, value } = await reader.read();
       if (done) break;
       out.write(Buffer.from(value));
       received += value.length;
-      if (onProgress && total > 0) {
-        onProgress({ percent: Math.min(100, Math.round((received / total) * 100)), received, total });
+
+      const now = Date.now();
+      const dt = (now - lastSpeedTs) / 1000;
+      if (dt >= 0.45) {
+        const instantSpeed = (received - lastSpeedBytes) / dt;
+        lastSpeedBytes = received;
+        lastSpeedTs = now;
+
+        // If direct download stays below 80 KB/s for 7 consecutive seconds, fall back to mirror
+        if (!isLastCandidate && now - startTs > 4000) {
+          if (instantSpeed < 80 * 1024) {
+            if (!slowWindowStart) slowWindowStart = now;
+            if (now - slowWindowStart >= 7000) {
+              controller.abort();
+              throw new Error('SLOW_DIRECT_FALLBACK');
+            }
+          } else {
+            slowWindowStart = null;
+          }
+        }
+
+        if (onProgress && now - lastEmitTs >= 250) {
+          lastEmitTs = now;
+          onProgress({
+            percent: total > 0 ? Math.min(100, Math.round((received / total) * 100)) : 0,
+            received,
+            total,
+            receivedMB: (received / (1024 * 1024)).toFixed(1),
+            totalMB: total > 0 ? (total / (1024 * 1024)).toFixed(1) : '?',
+            speedText: formatSpeed(instantSpeed),
+            sourceLabel,
+          });
+        }
       }
     }
-    await new Promise((resolve, reject) => {
-      out.end();
-      out.on('finish', resolve);
-      out.on('error', reject);
+  } catch (err) {
+    try { out.destroy(); } catch {}
+    try { if (fs.existsSync(destPath)) fs.unlinkSync(destPath); } catch {}
+    throw err;
+  }
+
+  await new Promise((resolve, reject) => {
+    out.end();
+    out.on('finish', resolve);
+    out.on('error', reject);
+  });
+
+  if (onProgress) {
+    onProgress({
+      percent: 100,
+      received,
+      total: total || received,
+      receivedMB: (received / (1024 * 1024)).toFixed(1),
+      totalMB: ((total || received) / (1024 * 1024)).toFixed(1),
+      speedText: formatSpeed(received / Math.max(0.2, (Date.now() - startTs) / 1000)),
+      sourceLabel,
     });
+  }
+}
+
+async function downloadAndInstallUpdate(updateInfo, projectRoot, onProgress, lang = 'en') {
+  const isZh = lang === 'zh';
+
+  // 1. If a Windows .exe or .zip asset exists on the GitHub Release, download with direct -> mirror fallback
+  if (updateInfo && updateInfo.asset && updateInfo.asset.downloadUrl) {
+    const { name, downloadUrl, size } = updateInfo.asset;
+    const destPath = path.join(os.tmpdir(), name);
+    let lastErr = null;
+
+    for (let i = 0; i < MIRROR_CANDIDATES.length; i++) {
+      const cand = MIRROR_CANDIDATES[i];
+      const url = cand.prefix ? `${cand.prefix}${downloadUrl}` : downloadUrl;
+      const sourceLabel = isZh ? cand.labelZh : cand.labelEn;
+      const isLast = i === MIRROR_CANDIDATES.length - 1;
+
+      if (onProgress) {
+        onProgress({
+          percent: 0,
+          received: 0,
+          total: size || 0,
+          receivedMB: '0.0',
+          totalMB: size ? (size / (1024 * 1024)).toFixed(1) : '?',
+          speedText: isZh ? '连接中…' : 'Connecting…',
+          sourceLabel,
+        });
+      }
+
+      try {
+        await downloadWithCandidate(url, destPath, size, sourceLabel, isLast, onProgress);
+        lastErr = null;
+        break;
+      } catch (err) {
+        lastErr = err;
+        continue;
+      }
+    }
+
+    if (lastErr) {
+      throw new Error(
+        isZh
+          ? `所有下载节点均失败（${lastErr.message}），可点击“浏览器下载”手动获取`
+          : `All download sources failed (${lastErr.message}). Try "Browser" download.`
+      );
+    }
 
     if (/\.exe$/i.test(destPath)) {
       const openErr = await shell.openPath(destPath);

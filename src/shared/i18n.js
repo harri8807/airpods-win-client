@@ -33,6 +33,7 @@
       updateFoundSubAsset: 'Installer: {name} (click to download & install)',
       updateFoundSubFallback: 'Click to update online or open GitHub Releases',
       btnUpdateNow: 'Update Now',
+      btnBrowserDownload: 'Browser',
       btnUpdating: 'Updating…',
       btnDownloading: 'Downloading {pct}%',
 
@@ -267,6 +268,7 @@
       updateFoundSubAsset: '安装包：{name}（点击自动下载更新）',
       updateFoundSubFallback: '点击即可在线拉取更新或前往 GitHub 下载',
       btnUpdateNow: '在线更新',
+      btnBrowserDownload: '浏览器下载',
       btnUpdating: '更新中…',
       btnDownloading: '下载中 {pct}%',
 

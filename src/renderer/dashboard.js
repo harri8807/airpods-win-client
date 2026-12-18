@@ -539,12 +539,22 @@ function bindEvents() {
     }
   });
 
+  $('btnBannerBrowser').addEventListener('click', () => {
+    const url =
+      (latestUpdateInfo && latestUpdateInfo.asset && latestUpdateInfo.asset.downloadUrl) ||
+      (latestUpdateInfo && latestUpdateInfo.htmlUrl) ||
+      'https://github.com/harri8807/airpods-win-client/releases';
+    window.airpodsAPI.openExternal(url);
+  });
+
   $('btnBannerInstall').addEventListener('click', async () => {
     const btn = $('btnBannerInstall');
     btn.disabled = true;
     btn.textContent = tr('btnUpdating');
     $('updateProgressTrack').classList.add('show');
-    $('updateProgressFill').style.width = '8%';
+    $('updateProgressFill').style.width = '4%';
+    $('updateSpeedLine').style.display = 'block';
+    $('updateSpeedLine').textContent = '';
     try {
       const res = await window.airpodsAPI.installUpdate(latestUpdateInfo);
       if (res && res.ok) {
@@ -554,7 +564,8 @@ function bindEvents() {
         showToast((res && res.error) || tr('toastUpdateFail', { err: '' }));
       }
     } catch (err) {
-      showToast(tr('toastUpdateFail', { err: err.message }));
+      const cleanMsg = String(err.message || err).replace(/^Error invoking remote method '[^']+':\s*(Error:\s*)?/i, '');
+      showToast(tr('toastUpdateFail', { err: cleanMsg }));
     } finally {
       btn.disabled = false;
       btn.textContent = tr('btnUpdateNow');
@@ -570,6 +581,10 @@ function bindEvents() {
       $('updateProgressTrack').classList.add('show');
       $('updateProgressFill').style.width = `${p.percent}%`;
       $('btnBannerInstall').textContent = tr('btnDownloading', { pct: p.percent });
+      const speedLine = $('updateSpeedLine');
+      speedLine.style.display = 'block';
+      const src = p.sourceLabel ? ` · ${p.sourceLabel}` : '';
+      speedLine.textContent = `${p.receivedMB || '0.0'} / ${p.totalMB || '?'} MB · ${p.speedText || ''}${src}`;
     }
   });
 
