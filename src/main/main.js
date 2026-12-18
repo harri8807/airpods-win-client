@@ -1,0 +1,534 @@
+const { app, BrowserWindow, Tray, Menu, ipcMain, screen, shell } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { NativeBridge } = require('./bridge');
+const { createTrayIcon } = require('./trayIcon');
+const { checkForUpdates, downloadAndInstallUpdate } = require('./updater');
+const pkg = require('../../package.json');
+
+const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
+const SETTINGS_PATH = path.join(app.getPath('userData'), 'airpods-win-settings.json');
+
+const DEFAULT_SETTINGS = {
+  inEarDetection: true,
+  autoSwitchAudio: true,
+  showPopupOnLidOpen: true,
+  rssiThreshold: -75,
+  launchAtStartup: false,
+  popupAutoHideSec: 8,
+  theme: 'dark',
+  autoCheckUpdate: true,
+  githubRepo: 'harri8807/airpods-win-client',
+};
+
+let latestUpdateInfo = null;
+
+let settings = { ...DEFAULT_SETTINGS };
+let tray = null;
+let dashboardWin = null;
+let popupWin = null;
+let wizardWin = null;
+let bridge = null;
+let isQuitting = false;
+let latestBleState = null;
+let latestBtDevices = [];
+let latestAudioDevices = [];
+let popupHideTimer = null;
+
+function loadSettings() {
+  try {
+    if (fs.existsSync(SETTINGS_PATH)) {
+      const parsed = JSON.parse(fs.readFileSync(SETTINGS_PATH, 'utf-8'));
+      settings = { ...DEFAULT_SETTINGS, ...parsed };
+    }
+  } catch {
+    settings = { ...DEFAULT_SETTINGS };
+  }
+}
+
+function saveSettings(patch = {}) {
+  settings = { ...settings, ...patch };
+  try {
+    fs.writeFileSync(SETTINGS_PATH, JSON.stringify(settings, null, 2), 'utf-8');
+  } catch {}
+
+  if ('launchAtStartup' in patch && app.isPackaged) {
+    try {
+      app.setLoginItemSettings({ openAtLogin: Boolean(settings.launchAtStartup) });
+    } catch {}
+  }
+
+  if (bridge && bridge.ready) {
+    bridge.call('set_config', {
+      inEarDetection: settings.inEarDetection,
+      autoSwitchAudio: settings.autoSwitchAudio,
+      rssiThreshold: settings.rssiThreshold,
+    }).catch(() => {});
+  }
+
+  broadcast('app:settingsChanged', settings);
+  updateTrayMenu();
+  return settings;
+}
+
+function broadcast(channel, payload) {
+  [dashboardWin, popupWin, wizardWin].forEach((win) => {
+    if (win && !win.isDestroyed()) {
+      win.webContents.send(channel, payload);
+    }
+  });
+}
+
+function createDashboardWindow() {
+  if (dashboardWin && !dashboardWin.isDestroyed()) {
+    dashboardWin.show();
+    dashboardWin.focus();
+    return;
+  }
+
+  dashboardWin = new BrowserWindow({
+    width: 440,
+    height: 680,
+    minWidth: 400,
+    minHeight: 560,
+    frame: false,
+    transparent: true,
+    resizable: true,
+    show: false,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  dashboardWin.loadFile(path.join(PROJECT_ROOT, 'src', 'renderer', 'dashboard.html'));
+
+  dashboardWin.once('ready-to-show', () => {
+    dashboardWin.show();
+  });
+
+  dashboardWin.on('close', (e) => {
+    if (!isQuitting) {
+      e.preventDefault();
+      dashboardWin.hide();
+    }
+  });
+}
+
+function createPopupWindow() {
+  if (popupWin && !popupWin.isDestroyed()) return popupWin;
+
+  const { workArea } = screen.getPrimaryDisplay();
+  const width = 360;
+  const height = 278;
+  const x = Math.round(workArea.x + workArea.width - width - 20);
+  const y = Math.round(workArea.y + workArea.height - height - 20);
+
+  popupWin = new BrowserWindow({
+    width,
+    height,
+    x,
+    y,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    movable: false,
+    minimizable: false,
+    maximizable: false,
+    alwaysOnTop: true,
+    skipTaskbar: true,
+    show: false,
+    focusable: true,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  popupWin.setAlwaysOnTop(true, 'floating');
+  popupWin.loadFile(path.join(PROJECT_ROOT, 'src', 'renderer', 'popup.html'));
+  return popupWin;
+}
+
+function showPopupWithData(data) {
+  const win = createPopupWindow();
+  const { workArea } = screen.getPrimaryDisplay();
+  const width = 360;
+  const height = 278;
+  win.setBounds({
+    x: Math.round(workArea.x + workArea.width - width - 20),
+    y: Math.round(workArea.y + workArea.height - height - 20),
+    width,
+    height,
+  });
+
+  const sendData = () => {
+    if (!win.isDestroyed()) {
+      win.webContents.send('popup:data', {
+        bleState: data.state,
+        simulated: Boolean(data.simulated),
+        btDevices: latestBtDevices,
+      });
+      win.setAlwaysOnTop(true, 'screen-saver');
+      win.showInactive();
+      win.moveTop();
+    }
+  };
+
+  if (win.webContents.isLoading()) {
+    win.webContents.once('did-finish-load', sendData);
+  } else {
+    sendData();
+  }
+
+  if (popupHideTimer) clearTimeout(popupHideTimer);
+  const hideMs = Math.max(4, settings.popupAutoHideSec || 8) * 1000;
+  popupHideTimer = setTimeout(() => {
+    if (popupWin && !popupWin.isDestroyed()) {
+      popupWin.hide();
+    }
+  }, hideMs);
+}
+
+function createWizardWindow() {
+  if (wizardWin && !wizardWin.isDestroyed()) {
+    wizardWin.show();
+    wizardWin.focus();
+    return;
+  }
+
+  wizardWin = new BrowserWindow({
+    width: 490,
+    height: 600,
+    frame: false,
+    transparent: true,
+    resizable: false,
+    show: false,
+    backgroundColor: '#00000000',
+    webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
+      contextIsolation: true,
+      nodeIntegration: false,
+    },
+  });
+
+  wizardWin.loadFile(path.join(PROJECT_ROOT, 'src', 'renderer', 'wizard.html'));
+  wizardWin.once('ready-to-show', () => wizardWin.show());
+  wizardWin.on('closed', () => {
+    wizardWin = null;
+  });
+}
+
+function formatBatterySummary(ble) {
+  if (!ble) return null;
+  const parts = [];
+  if (ble.leftBattery != null) parts.push(`左 ${ble.leftBattery}%`);
+  if (ble.rightBattery != null) parts.push(`右 ${ble.rightBattery}%`);
+  if (ble.hasCase && ble.caseBattery != null) parts.push(`盒 ${ble.caseBattery}%`);
+  return parts.length ? `${ble.modelName} · ${parts.join('  ')}` : ble.modelName;
+}
+
+function updateTrayMenu() {
+  if (!tray) return;
+
+  const hasConnectedApple = latestBtDevices.some((d) => d.isAppleAudio && d.connected);
+  tray.setImage(createTrayIcon(hasConnectedApple));
+
+  const battLine = formatBatterySummary(latestBleState);
+  tray.setToolTip(battLine ? `AirPods 伴侣\n${battLine}` : 'AirPods 伴侣 - 点击打开控制中心');
+
+  const appleDevices = latestBtDevices.filter((d) => d.isAppleAudio);
+  const deviceItems = appleDevices.length
+    ? appleDevices.map((dev) => ({
+        label: `${dev.connected ? '● 已连接' : '○ 未连接'}  ${dev.name}（点击${dev.connected ? '断开' : '连接'}）`,
+        click: async () => {
+          try {
+            if (dev.connected) {
+              await bridge.call('disconnect_bt', { address: dev.address });
+            } else {
+              await bridge.call('connect_bt', { address: dev.address });
+            }
+            await refreshDevicesSilent();
+          } catch {}
+        },
+      }))
+    : [{ label: '尚未配对 AirPods（点击下方配对向导）', enabled: false }];
+
+  const audioSubmenu = latestAudioDevices.length
+    ? latestAudioDevices.map((a) => ({
+        label: `${a.isDefault ? '✓ ' : '   '}${a.name}`,
+        click: async () => {
+          try {
+            await bridge.call('set_default_audio', { id: a.id });
+            await refreshDevicesSilent();
+          } catch {}
+        },
+      }))
+    : [{ label: '未检测到音频输出设备', enabled: false }];
+
+  const template = [
+    ...(battLine ? [{ label: battLine, enabled: false }, { type: 'separator' }] : []),
+    ...deviceItems,
+    { type: 'separator' },
+    { label: '切换音频输出', submenu: audioSubmenu },
+    { label: '打开控制中心', click: () => createDashboardWindow() },
+    { label: '首次配对向导', click: () => createWizardWindow() },
+    {
+      label: '预览开盖弹窗',
+      click: async () => {
+        try {
+          await bridge.call('simulate_popup', {});
+        } catch {}
+      },
+    },
+    { type: 'separator' },
+    {
+      label: '入耳检测（摘下自动暂停）',
+      type: 'checkbox',
+      checked: settings.inEarDetection,
+      click: (item) => saveSettings({ inEarDetection: item.checked }),
+    },
+    {
+      label: '开盖自动弹窗',
+      type: 'checkbox',
+      checked: settings.showPopupOnLidOpen,
+      click: (item) => saveSettings({ showPopupOnLidOpen: item.checked }),
+    },
+    { type: 'separator' },
+    {
+      label: '退出 AirPods 伴侣',
+      click: () => {
+        isQuitting = true;
+        app.quit();
+      },
+    },
+  ];
+
+  tray.setContextMenu(Menu.buildFromTemplate(template));
+}
+
+async function refreshDevicesSilent() {
+  if (!bridge || !bridge.ready) return;
+  try {
+    const status = await bridge.call('get_status');
+    if (status) {
+      latestBtDevices = status.btDevices || [];
+      latestAudioDevices = status.audioDevices || [];
+      if (status.bleState) latestBleState = status.bleState;
+      updateTrayMenu();
+    }
+  } catch {}
+}
+
+function setupTray() {
+  tray = new Tray(createTrayIcon(false));
+  tray.setToolTip('AirPods 伴侣');
+  tray.on('click', () => {
+    if (dashboardWin && !dashboardWin.isDestroyed() && dashboardWin.isVisible()) {
+      dashboardWin.hide();
+    } else {
+      createDashboardWindow();
+    }
+  });
+  updateTrayMenu();
+}
+
+function setupBridge() {
+  bridge = new NativeBridge(PROJECT_ROOT);
+
+  bridge.on('ready', async () => {
+    await bridge.call('set_config', {
+      inEarDetection: settings.inEarDetection,
+      autoSwitchAudio: settings.autoSwitchAudio,
+      rssiThreshold: settings.rssiThreshold,
+    }).catch(() => {});
+    await refreshDevicesSilent();
+  });
+
+  bridge.on('ble_state', (data) => {
+    if (data.simulated) {
+      // Preview popup only — never overwrite real dashboard BLE state
+      showPopupWithData(data);
+      return;
+    }
+
+    latestBleState = data.state;
+    broadcast('ble:update', data);
+    updateTrayMenu();
+
+    if (data.lidJustOpened && settings.showPopupOnLidOpen) {
+      showPopupWithData(data);
+    }
+  });
+
+  bridge.on('in_ear_action', (data) => {
+    broadcast('ble:inEarAction', data);
+  });
+
+  bridge.start();
+}
+
+function setupIPC() {
+  ipcMain.handle('bridge:getStatus', async () => {
+    const status = await bridge.call('get_status');
+    latestBtDevices = status.btDevices || [];
+    latestAudioDevices = status.audioDevices || [];
+    if (status.bleState) latestBleState = status.bleState;
+    updateTrayMenu();
+    return status;
+  });
+
+  ipcMain.handle('bridge:listBtDevices', async () => {
+    const devs = await bridge.call('list_bt_devices');
+    latestBtDevices = devs || [];
+    updateTrayMenu();
+    return latestBtDevices;
+  });
+
+  ipcMain.handle('bridge:connectBt', async (_e, address) => {
+    const res = await bridge.call('connect_bt', { address }, 20000);
+    setTimeout(() => refreshDevicesSilent(), 1200);
+    return res;
+  });
+
+  ipcMain.handle('bridge:disconnectBt', async (_e, address) => {
+    const res = await bridge.call('disconnect_bt', { address }, 15000);
+    setTimeout(() => refreshDevicesSilent(), 1000);
+    return res;
+  });
+
+  ipcMain.handle('bridge:scanUnpaired', async (_e, timeout = 6) => {
+    return bridge.call('scan_unpaired', { timeout }, (timeout + 10) * 1000);
+  });
+
+  ipcMain.handle('bridge:pairBt', async (_e, id) => {
+    const res = await bridge.call('pair_bt', { id }, 25000);
+    await refreshDevicesSilent();
+    return res;
+  });
+
+  ipcMain.handle('bridge:listAudioDevices', async () => {
+    const devs = await bridge.call('list_audio_devices');
+    latestAudioDevices = devs || [];
+    updateTrayMenu();
+    return latestAudioDevices;
+  });
+
+  ipcMain.handle('bridge:setDefaultAudio', async (_e, id) => {
+    const res = await bridge.call('set_default_audio', { id });
+    await refreshDevicesSilent();
+    return res;
+  });
+
+  ipcMain.handle('bridge:simulatePopup', async (_e, opts = {}) => {
+    return bridge.call('simulate_popup', opts);
+  });
+
+  ipcMain.handle('app:getSettings', () => ({
+    ...settings,
+    appVersion: pkg.version || app.getVersion(),
+    author: pkg.author || 'Huangsh',
+    latestUpdate: latestUpdateInfo,
+  }));
+  ipcMain.handle('app:saveSettings', (_e, patch) => ({
+    ...saveSettings(patch),
+    appVersion: pkg.version || app.getVersion(),
+    author: pkg.author || 'Huangsh',
+  }));
+  ipcMain.handle('app:checkUpdate', async (_e, repoOverride) => {
+    const repo = repoOverride || settings.githubRepo || 'harri8807/airpods-win-client';
+    const res = await checkForUpdates({
+      repo,
+      currentVersion: pkg.version || app.getVersion(),
+    });
+    if (res.ok) {
+      latestUpdateInfo = res;
+      broadcast('app:updateStatus', res);
+    }
+    return res;
+  });
+  ipcMain.handle('app:installUpdate', async (_e, updateInfo) => {
+    const info = updateInfo || latestUpdateInfo;
+    return downloadAndInstallUpdate(info, PROJECT_ROOT, (progress) => {
+      broadcast('app:updateProgress', progress);
+    });
+  });
+  ipcMain.handle('app:openExternal', (_e, url) => {
+    if (typeof url === 'string' && /^https?:\/\//i.test(url)) {
+      return shell.openExternal(url);
+    }
+    return null;
+  });
+  ipcMain.handle('app:openWizard', () => createWizardWindow());
+  ipcMain.handle('app:openDashboard', () => createDashboardWindow());
+
+  ipcMain.handle('app:closePopup', () => {
+    if (popupHideTimer) clearTimeout(popupHideTimer);
+    if (popupWin && !popupWin.isDestroyed()) popupWin.hide();
+  });
+
+  ipcMain.handle('app:hideWindow', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (win && !win.isDestroyed()) win.hide();
+  });
+
+  ipcMain.handle('app:minimizeWindow', (e) => {
+    const win = BrowserWindow.fromWebContents(e.sender);
+    if (win && !win.isDestroyed()) win.minimize();
+  });
+
+  ipcMain.handle('app:quit', () => {
+    isQuitting = true;
+    app.quit();
+  });
+}
+
+const gotLock = app.requestSingleInstanceLock();
+if (!gotLock) {
+  app.quit();
+} else {
+  app.on('second-instance', () => {
+    createDashboardWindow();
+  });
+
+  app.whenReady().then(() => {
+    loadSettings();
+    setupIPC();
+    setupBridge();
+    setupTray();
+    createDashboardWindow();
+    createPopupWindow();
+
+    setInterval(() => refreshDevicesSilent(), 10000);
+
+    // Silent auto-check for GitHub updates 8s after launch
+    if (settings.autoCheckUpdate) {
+      setTimeout(async () => {
+        try {
+          const res = await checkForUpdates({
+            repo: settings.githubRepo || 'harri8807/airpods-win-client',
+            currentVersion: pkg.version || app.getVersion(),
+          });
+          if (res.ok) {
+            latestUpdateInfo = res;
+            broadcast('app:updateStatus', res);
+          }
+        } catch {}
+      }, 8000);
+    }
+  });
+
+  app.on('before-quit', () => {
+    isQuitting = true;
+    if (bridge) bridge.stop();
+  });
+
+  app.on('window-all-closed', (e) => {
+    // Keep running in system tray
+    e.preventDefault();
+  });
+}

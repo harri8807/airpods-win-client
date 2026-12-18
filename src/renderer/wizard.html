@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AirPods 首次配对向导</title>
+  <link rel="stylesheet" href="styles/apple.css" />
+  <style>
+    .wizard-body {
+      flex: 1;
+      padding: 20px 22px 22px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow-y: auto;
+    }
+
+    .steps-bar {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+
+    .step-dot {
+      width: 28px;
+      height: 5px;
+      border-radius: 99px;
+      background: rgba(255, 255, 255, 0.14);
+      transition: all 0.25s var(--spring);
+    }
+
+    .step-dot.active {
+      width: 44px;
+      background: var(--apple-blue);
+    }
+
+    .step-dot.done {
+      background: var(--apple-green);
+    }
+
+    .step-pane {
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 14px;
+      flex: 1;
+    }
+
+    .step-pane.active {
+      display: flex;
+    }
+
+    .wiz-title {
+      font-size: 20px;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+
+    .wiz-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+      max-width: 380px;
+    }
+
+    .guide-box {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+
+    :root[data-theme="light"] .guide-box {
+      background: rgba(255, 255, 255, 0.78);
+      border-color: rgba(0, 0, 0, 0.08);
+    }
+
+    :root[data-theme="light"] .guide-tips {
+      border-top-color: rgba(0, 0, 0, 0.07);
+    }
+
+    :root[data-theme="light"] .step-dot {
+      background: rgba(0, 0, 0, 0.12);
+    }
+
+    .led-pulse {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      box-shadow: 0 0 16px rgba(255, 255, 255, 0.95);
+      animation: whiteBlink 1.1s ease-in-out infinite;
+    }
+
+    @keyframes whiteBlink {
+      0%, 100% { opacity: 0.25; transform: scale(0.85); }
+      50% { opacity: 1; transform: scale(1.15); }
+    }
+
+    .guide-tips {
+      width: 100%;
+      text-align: left;
+      font-size: 12px;
+      color: var(--text-secondary);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-top: 6px;
+      border-top: 1px solid rgba(255, 255, 255, 0.07);
+    }
+
+    .radar-wrap {
+      width: 72px;
+      height: 72px;
+      position: relative;
+      display: grid;
+      place-items: center;
+      margin: 4px 0;
+    }
+
+    .radar-ring {
+      position: absolute;
+      inset: 0;
+      border-radius: 50%;
+      border: 2px solid rgba(10, 132, 255, 0.55);
+      animation: radarPing 1.8s cubic-bezier(0, 0, 0.2, 1) infinite;
+    }
+
+    .radar-ring:nth-child(2) {
+      animation-delay: 0.6s;
+    }
+
+    @keyframes radarPing {
+      0% { transform: scale(0.45); opacity: 0.9; }
+      100% { transform: scale(1.25); opacity: 0; }
+    }
+
+    .found-list {
+      width: 100%;
+      max-height: 230px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .success-check {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      background: rgba(48, 209, 88, 0.18);
+      border: 2px solid var(--apple-green);
+      color: var(--apple-green);
+      font-size: 30px;
+      display: grid;
+      place-items: center;
+      margin: 14px 0 4px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="titlebar">
+      <div class="titlebar-brand">
+        <span class="brand-dot"></span>
+        <span>首次配对向导</span>
+      </div>
+      <div class="window-controls">
+        <button id="btnCloseWiz" class="win-btn close" title="关闭">×</button>
+      </div>
+    </header>
+
+    <div class="wizard-body">
+      <div class="steps-bar">
+        <div id="dot1" class="step-dot active"></div>
+        <div id="dot2" class="step-dot"></div>
+        <div id="dot3" class="step-dot"></div>
+      </div>
+
+      <!-- Step 1: Enter Pairing Mode -->
+      <section id="step1" class="step-pane active">
+        <div class="wiz-title">让 AirPods 进入配对模式</div>
+        <div class="wiz-desc">请先确保 Windows 电脑蓝牙已开启，然后按以下方式让耳机指示灯呈白色闪烁：</div>
+
+        <div class="guide-box">
+          <div id="wizIllustration"></div>
+          <div style="display:flex;align-items:center;gap:8px;font-size:12.5px;color:#fff;font-weight:500;">
+            <span class="led-pulse"></span>
+            <span>等待充电盒指示灯呈白色闪烁</span>
+          </div>
+          <div class="guide-tips">
+            <div>• <b>AirPods / AirPods Pro</b>：打开盒盖，长按充电盒背面按钮约 3 秒。</div>
+            <div>• <b>AirPods 4（无实体键）</b>：打开盒盖，双击充电盒正面指示灯处。</div>
+            <div>• <b>AirPods Max</b>：长按机身顶部的噪声控制按钮约 3 秒。</div>
+          </div>
+        </div>
+
+        <div class="btn-row" style="margin-top:auto;">
+          <button id="btnStartScan" class="btn btn-primary">白灯已闪烁，开始搜索</button>
+        </div>
+      </section>
+
+      <!-- Step 2: Live Bluetooth Discovery -->
+      <section id="step2" class="step-pane">
+        <div class="wiz-title">正在搜索附近蓝牙耳机</div>
+        <div id="scanStatusText" class="wiz-desc">正在扫描未配对的蓝牙设备，请保持耳机盒盖开启…</div>
+
+        <div id="radarBox" class="radar-wrap">
+          <div class="radar-ring"></div>
+          <div class="radar-ring"></div>
+          <span style="font-size:22px;">🎧</span>
+        </div>
+
+        <div id="foundList" class="found-list"></div>
+
+        <div class="btn-row" style="margin-top:auto;">
+          <button id="btnBackStep1" class="btn btn-secondary">返回引导</button>
+          <button id="btnRescan" class="btn btn-primary">重新扫描</button>
+        </div>
+      </section>
+
+      <!-- Step 3: Paired Successfully -->
+      <section id="step3" class="step-pane">
+        <div class="success-check">✓</div>
+        <div class="wiz-title">配对成功！</div>
+        <div id="pairedNameDesc" class="wiz-desc">你的 AirPods 已与本机配对完成。现在可以在系统托盘一键连接，开盖也会自动弹窗显示电量。</div>
+
+        <div class="btn-row" style="margin-top:auto;">
+          <button id="btnFinishWiz" class="btn btn-primary">返回控制中心</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="icons.js"></script>
+  <script src="wizard.js"></script>
+</body>
+</html>
