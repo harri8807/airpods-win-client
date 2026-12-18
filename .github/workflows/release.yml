@@ -15,22 +15,35 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Package Windows release zip
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install Node dependencies
+        run: npm install
+
+      - name: Build standalone native bridge.exe
         shell: pwsh
         run: |
-          $tag = $env:GITHUB_REF_NAME
-          $stage = "release-stage"
-          New-Item -ItemType Directory -Force -Path $stage | Out-Null
-          Copy-Item -Recurse -Force "src", "native", "docs", "package.json", "start.bat", "README.md", "LICENSE" -Destination $stage
-          if (Test-Path "$stage\native\.venv") { Remove-Item -Recurse -Force "$stage\native\.venv" }
-          if (Test-Path "$stage\native\__pycache__") { Remove-Item -Recurse -Force "$stage\native\__pycache__" }
-          $zipName = "airpods-win-client-$tag-windows.zip"
-          Compress-Archive -Path "$stage\*" -DestinationPath $zipName -Force
-          echo "ZIP_NAME=$zipName" >> $env:GITHUB_ENV
+          Set-Location native
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller
+          python -m PyInstaller --noconfirm --onefile --console --name bridge --collect-all bleak --collect-all winrt --collect-all pycaw --collect-all comtypes bridge.py
+
+      - name: Build Windows Setup.exe and Portable.exe
+        run: npm run build:win
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           name: "AirPods 伴侣 ${{ github.ref_name }}"
           generate_release_notes: true
-          files: ${{ env.ZIP_NAME }}
+          files: |
+            dist/AirPods-Win-Client-Setup-*.exe
+            dist/AirPods-Win-Client-Portable-*.exe

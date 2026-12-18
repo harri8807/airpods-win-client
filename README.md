@@ -1,6 +1,6 @@
 # AirPods 伴侣（AirPods Win Client）
 
-> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.0`
+> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.1`
 
 一款面向 Windows 10/11 的苹果蓝牙耳机伴侣桌面客户端，采用 **Electron 苹果风磨砂玻璃界面 + Python 原生 Windows 蓝牙 / BLE / 音频桥接**，支持深色 / 浅色主题与 GitHub Releases 自动在线更新。
 

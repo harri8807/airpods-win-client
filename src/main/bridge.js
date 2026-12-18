@@ -15,22 +15,33 @@ class NativeBridge extends EventEmitter {
     this.ready = false;
   }
 
-  _resolvePython() {
-    const venvPy = path.join(this.projectRoot, 'native', '.venv', 'Scripts', 'python.exe');
-    if (fs.existsSync(venvPy)) {
-      return venvPy;
+  _resolveBridgeCommand() {
+    // 1. Packaged Electron app: bundled PyInstaller standalone bridge.exe
+    if (process.resourcesPath) {
+      const packagedExe = path.join(process.resourcesPath, 'native', 'bridge.exe');
+      if (fs.existsSync(packagedExe)) {
+        return { exe: packagedExe, args: [], cwd: path.dirname(packagedExe) };
+      }
     }
-    return 'python';
+    // 2. Local prebuilt bridge.exe fallback
+    const localExe = path.join(this.projectRoot, 'native', 'dist', 'bridge.exe');
+    if (fs.existsSync(localExe) && !fs.existsSync(path.join(this.projectRoot, 'native', '.venv'))) {
+      return { exe: localExe, args: [], cwd: path.dirname(localExe) };
+    }
+    // 3. Development mode: Python venv or system python
+    const venvPy = path.join(this.projectRoot, 'native', '.venv', 'Scripts', 'python.exe');
+    const pyExe = fs.existsSync(venvPy) ? venvPy : 'python';
+    const script = path.join(this.projectRoot, 'native', 'bridge.py');
+    return { exe: pyExe, args: ['-u', script], cwd: path.join(this.projectRoot, 'native') };
   }
 
   start() {
     if (this.proc) return;
     this.isStopping = false;
-    const pyExe = this._resolvePython();
-    const script = path.join(this.projectRoot, 'native', 'bridge.py');
+    const { exe, args, cwd } = this._resolveBridgeCommand();
 
-    this.proc = spawn(pyExe, ['-u', script], {
-      cwd: path.join(this.projectRoot, 'native'),
+    this.proc = spawn(exe, args, {
+      cwd,
       stdio: ['pipe', 'pipe', 'pipe'],
       windowsHide: true,
     });
