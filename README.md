@@ -4,7 +4,7 @@
 
 > **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.6`
 >
-> **Verified Hardware**: Fully tested on **AirPods (2nd generation)** and **AirPods 4 (Active Noise Cancellation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
+> **Verified Hardware**: Fully tested on **AirPods (1st & 2nd generation)** and **AirPods 4 (Active Noise Cancellation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
 
 A modern Apple-style AirPods companion client for Windows 10/11 built with an **Electron frosted-glass UI + native Python Windows Bluetooth / BLE / CoreAudio bridge**, featuring dark & light themes and GitHub Releases auto-updating.
 
