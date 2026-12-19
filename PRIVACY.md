@@ -1,8 +1,8 @@
-# PodMate Privacy Policy
+# PodMate for Windows Privacy Policy
 
-**Last updated:** December 18, 2026
+**Last updated:** December 19, 2026
 
-PodMate is a Windows companion app for wireless earbuds. This policy explains how the app handles data.
+PodMate for Windows (PodMate) is a Windows companion app for wireless earbuds. This policy explains how the app handles data.
 
 ## Data collection
 
@@ -18,5 +18,6 @@ PodMate contains no advertising, analytics, or tracking SDKs.
 
 ## Contact
 
+- Author: [o_mesut](https://x.com/o_mesut_)
 - Questions: harriwen88@outlook.com
 - Source code: https://github.com/harri8807/airpods-win-client

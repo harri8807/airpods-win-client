@@ -14,8 +14,8 @@
 
   const DICT = {
     en: {
-      appName: 'AirPods Companion',
-      appTitlePopup: 'AirPods Popup',
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate Popup',
       appTitleWizard: 'First-Time Pairing Wizard',
       minimize: 'Minimize',
       hideToTray: 'Hide to System Tray',
@@ -42,6 +42,21 @@
       heroNotConnectedSub: 'Click "Pair AirPods" below to get started',
       heroConnectedWaitingSub: 'Connected · Waiting for battery broadcast',
       heroDisconnectedSub: 'Disconnected · Click below to connect',
+      heroSpeakerConnectedSub: 'Bluetooth Speaker · Connected',
+      heroSpeakerDisconnectedSub: 'Bluetooth Speaker · Disconnected',
+      heroHeadphonesConnectedSub: 'Bluetooth Headphones · Connected',
+      heroHeadphonesDisconnectedSub: 'Bluetooth Headphones · Disconnected',
+      heroGenericConnectedSub: 'Bluetooth Audio · Connected',
+      heroGenericDisconnectedSub: 'Bluetooth Audio · Disconnected',
+      deviceBatteryLabel: 'Battery',
+      genericAudioNote: 'Standard Bluetooth Audio',
+      btnSwitchToSpeaker: 'Switch to Speaker',
+      btnSwitchToHeadphones: 'Switch to Headphones',
+      kvDeviceType: 'Device Type',
+      kvBattery: 'System Battery',
+      valTypeSpeaker: 'Bluetooth Speaker',
+      valTypeHeadphones: 'Bluetooth Headphones',
+      valTypeGeneric: 'Bluetooth Audio',
       heroLidOpenSub: '{prefix}Lid Open · Signal {rssi} dBm',
       heroLiveSyncSub: '{prefix}Live Battery Sync · Signal {rssi} dBm',
       pillConnected: 'Connected',
@@ -76,6 +91,9 @@
       emptyAudio: 'No active audio output devices detected',
       audioDefault: 'Current Default Output',
       audioClickSet: 'Click to set as default output',
+      volumeLabel: 'Volume',
+      volumeMuted: 'Muted',
+      volumeMuteTooltip: 'Click to Mute / Unmute',
 
       // Settings card
       cardSettings: 'Smart Experience & Preferences',
@@ -105,7 +123,7 @@
       btnChecking: 'Checking…',
       labelAuthor: 'Author',
       labelVersion: 'Current Version',
-      footerText: 'AirPods Companion · v{ver} · Author: {author}',
+      footerText: 'PodMate · v{ver} · Author: {author}',
 
       // Details Tab
       detailsIdentityTitle: 'Device Identity & Hardware',
@@ -229,7 +247,7 @@
       toastUpdateFail: 'Online update failed: {err}',
 
       // Tray Menu
-      trayTooltipDefault: 'AirPods Companion - Click to open Control Center',
+      trayTooltipDefault: 'PodMate - Click to open Control Center',
       trayConnectedPrefix: '● Connected',
       trayDisconnectedPrefix: '○ Disconnected',
       trayClickDisconnect: 'Click to disconnect',
@@ -242,15 +260,15 @@
       trayPreviewPopup: 'Preview Open-Case Popup',
       trayInEar: 'In-Ear Detection (Auto Pause)',
       trayAutoPopup: 'Open-Case Auto Popup',
-      trayQuit: 'Quit AirPods Companion',
+      trayQuit: 'Quit PodMate',
       trayBattSummary: '{model} · L {l} R {r}{c}',
       trayBattL: 'L {v}%',
       trayBattR: 'R {v}%',
       trayBattC: 'Case {v}%',
     },
     zh: {
-      appName: 'AirPods 伴侣',
-      appTitlePopup: 'AirPods 弹窗',
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate 弹窗',
       appTitleWizard: '首次配对向导',
       minimize: '最小化',
       hideToTray: '隐藏到系统托盘',
@@ -277,6 +295,21 @@
       heroNotConnectedSub: '点击下方“首次配对 AirPods”开始连接',
       heroConnectedWaitingSub: '已连接 · 等待电量广播同步',
       heroDisconnectedSub: '设备未连接 · 点击下方按钮一键连接',
+      heroSpeakerConnectedSub: '蓝牙音箱 · 已连接',
+      heroSpeakerDisconnectedSub: '蓝牙音箱 · 未连接',
+      heroHeadphonesConnectedSub: '蓝牙耳机 · 已连接',
+      heroHeadphonesDisconnectedSub: '蓝牙耳机 · 未连接',
+      heroGenericConnectedSub: '蓝牙音频设备 · 已连接',
+      heroGenericDisconnectedSub: '蓝牙音频设备 · 未连接',
+      deviceBatteryLabel: '设备电量',
+      genericAudioNote: '标准蓝牙音频通道',
+      btnSwitchToSpeaker: '切换为音箱图标',
+      btnSwitchToHeadphones: '切换为耳机图标',
+      kvDeviceType: '设备形态',
+      kvBattery: '系统上报电量',
+      valTypeSpeaker: '蓝牙音箱',
+      valTypeHeadphones: '蓝牙耳机',
+      valTypeGeneric: '蓝牙音频设备',
       heroLidOpenSub: '{prefix}已检测开盖 · 信号 {rssi} dBm',
       heroLiveSyncSub: '{prefix}实时电量同步 · 信号 {rssi} dBm',
       pillConnected: '已连接',
@@ -311,6 +344,9 @@
       emptyAudio: '未检测到可用音频输出设备',
       audioDefault: '当前默认输出',
       audioClickSet: '点击设为默认输出',
+      volumeLabel: '音量',
+      volumeMuted: '已静音',
+      volumeMuteTooltip: '点击静音 / 取消静音',
 
       // Settings card
       cardSettings: '智能体验设置',
@@ -338,9 +374,9 @@
       cardAbout: '关于',
       btnCheckUpdate: '检查更新',
       btnChecking: '检查中…',
-      labelAuthor: 'Author',
+      labelAuthor: '作者',
       labelVersion: '当前版本',
-      footerText: 'AirPods 伴侣 · v{ver} · Author: {author}',
+      footerText: 'PodMate · v{ver} · 作者：{author}',
 
       // Details Tab
       detailsIdentityTitle: '设备身份与硬件信息',
@@ -464,7 +500,7 @@
       toastUpdateFail: '在线更新失败：{err}',
 
       // Tray Menu
-      trayTooltipDefault: 'AirPods 伴侣 - 点击打开控制中心',
+      trayTooltipDefault: 'PodMate - 点击打开控制中心',
       trayConnectedPrefix: '● 已连接',
       trayDisconnectedPrefix: '○ 未连接',
       trayClickDisconnect: '点击断开',
@@ -477,7 +513,7 @@
       trayPreviewPopup: '预览开盖弹窗',
       trayInEar: '入耳检测（摘下自动暂停）',
       trayAutoPopup: '开盖自动弹窗',
-      trayQuit: '退出 AirPods 伴侣',
+      trayQuit: '退出 PodMate',
       trayBattL: '左 {v}%',
       trayBattR: '右 {v}%',
       trayBattC: '盒 {v}%',
@@ -508,7 +544,9 @@
       .replace(/音频 \/ 头戴式耳麦/g, 'Audio / Wearable Headset')
       .replace(/音频 \/ 免提设备/g, 'Audio / Hands-Free')
       .replace(/音频 \/ 立体声耳机/g, 'Audio / Stereo Headphones')
+      .replace(/音频 \/ 蓝牙音箱/g, 'Audio / Speaker')
       .replace(/音频 \/ 便携音频/g, 'Audio / Portable Audio')
+      .replace(/音频 \/ 车载音频/g, 'Audio / Car Audio')
       .replace(/音频 \/ Hi-Fi 音频/g, 'Audio / Hi-Fi Audio')
       .replace(/名称匹配 Apple/g, 'Apple Name Match')
       .replace(/标准蓝牙音频/g, 'Standard BT Audio');

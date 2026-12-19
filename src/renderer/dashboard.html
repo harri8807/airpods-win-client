@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AirPods Companion</title>
+  <title>PodMate</title>
   <link rel="stylesheet" href="styles/apple.css" />
 </head>
 <body>
@@ -11,7 +11,7 @@
     <header class="titlebar">
       <div class="titlebar-brand">
         <span id="brandDot" class="brand-dot idle"></span>
-        <span data-i18n="appName">AirPods Companion</span>
+        <span data-i18n="appName">PodMate</span>
         <span id="appVersionBadge" class="version-pill">v1.0.6</span>
       </div>
       <div class="window-controls">
@@ -77,6 +77,8 @@
           </div>
         </div>
 
+        <div id="singleBatteryRow" class="single-battery-row" style="display:none;"></div>
+
         <div class="btn-row">
           <button id="btnPrimaryConnect" class="btn btn-primary" data-i18n="btnFirstPair">Pair AirPods</button>
           <button id="btnPreviewPopup" class="btn btn-secondary" data-i18n="btnPreviewPopup">Preview Popup</button>
@@ -102,6 +104,16 @@
         <div class="card-header">
           <span class="card-title" data-i18n="cardAudioOutput">Audio Output Devices (Click to Switch)</span>
           <button id="btnRefreshAudio" class="icon-link" data-i18n="btnRefresh">Refresh</button>
+        </div>
+        <div id="volumeControl" class="volume-control">
+          <button id="btnVolumeMute" class="volume-mute-btn" type="button" data-i18n-title="volumeMuteTooltip" title="Mute / Unmute" aria-label="Mute">🔊</button>
+          <div id="volumeSlider" class="volume-slider" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" tabindex="0">
+            <div id="volumeFill" class="volume-fill" style="width: 50%;"></div>
+            <div class="volume-overlay">
+              <span class="volume-label" data-i18n="volumeLabel">Volume</span>
+              <span id="volumeValue" class="volume-value">--</span>
+            </div>
+          </div>
         </div>
         <div id="audioList" class="list">
           <div class="empty-hint" data-i18n="loadingAudio">Loading audio devices…</div>
@@ -181,7 +193,7 @@
           </label>
         </div>
 
-        <div class="setting-row">
+        <div id="settingAutoUpdateRow" class="setting-row">
           <div>
             <div class="setting-label" data-i18n="setAutoUpdateTitle">Check Updates on Startup</div>
             <div class="setting-desc" data-i18n="setAutoUpdateDesc">Automatically check GitHub Releases for new versions</div>
@@ -202,16 +214,16 @@
         <div class="kv-list">
           <div class="kv-row">
             <span class="kv-key" data-i18n="labelAuthor">Author</span>
-            <span id="aboutAuthor" class="kv-val">Huangsh</span>
+            <a id="aboutAuthor" class="kv-val kv-link" href="https://x.com/o_mesut_" title="https://x.com/o_mesut_">o_mesut</a>
           </div>
           <div class="kv-row">
             <span class="kv-key" data-i18n="labelVersion">Current Version</span>
-            <span id="aboutVersion" class="kv-val mono">v1.0.6</span>
+            <span id="aboutVersion" class="kv-val mono">v1.0.7</span>
           </div>
         </div>
       </section>
 
-      <div id="footerVersion" class="footer-version">AirPods Companion · v1.0.4 · Author: Huangsh</div>
+      <div id="footerVersion" class="footer-version">PodMate · v1.0.7 · Author: o_mesut</div>
       </div>
 
       <!-- Device Details Tab -->
@@ -224,7 +236,7 @@
           <div id="detailsIdentity" class="kv-list"></div>
         </section>
 
-        <section class="card">
+        <section id="cardDetailsSensors" class="card">
           <div class="card-header">
             <span class="card-title" data-i18n="detailsSensorsTitle">Live BLE Battery & Sensors</span>
             <span id="detailsBleAge" class="item-sub">--</span>
@@ -239,7 +251,7 @@
           <div id="detailsAudio" class="kv-list"></div>
         </section>
 
-        <section class="card">
+        <section id="cardDetailsRawHex" class="card">
           <div class="card-header">
             <span class="card-title" data-i18n="detailsRawHexTitle">Raw Apple BLE Frame (0x004C)</span>
             <button id="btnCopyHex" class="icon-link" data-i18n="btnCopyHex">Copy Hex</button>

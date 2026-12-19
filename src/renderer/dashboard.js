@@ -8,7 +8,14 @@ let currentTheme = 'dark';
 let currentLangPref = 'auto';
 let currentLang = i18n.resolveLanguage('auto');
 let currentVersion = '1.0.4';
-let currentAuthor = 'Huangsh';
+let currentAuthor = 'o_mesut';
+let currentAuthorUrl = 'https://x.com/o_mesut_';
+let deviceTypeOverrides = {};
+let currentVolume = null;
+let currentVolumeMuted = false;
+let isDraggingVolume = false;
+let lastVolumeSentAt = 0;
+let volumeThrottleTimer = null;
 let latestUpdateInfo = null;
 let toastTimer = null;
 
@@ -46,6 +53,7 @@ function applyLanguage(pref, resolvedLang) {
   renderHero();
   renderBtDevices();
   renderAudioDevices();
+  renderVolume();
   renderDetails();
   if (latestUpdateInfo) renderUpdateInfo(latestUpdateInfo);
 }
@@ -81,26 +89,84 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;');
 }
 
+function isDeviceApple(dev) {
+  if (!dev) return false;
+  if (typeof dev.isApple === 'boolean') return dev.isApple;
+  return Boolean(dev.isAppleAudio);
+}
+
+function getDeviceType(dev) {
+  if (!dev) return 'airpods';
+  if (isDeviceApple(dev)) return 'airpods';
+  const mac = dev.address;
+  if (mac && deviceTypeOverrides && deviceTypeOverrides[mac]) {
+    return deviceTypeOverrides[mac];
+  }
+  if (dev.deviceType) return dev.deviceType;
+  return dev.isAudioDevice ? 'headphones' : 'other';
+}
+
+async function toggleGenericDeviceType(dev) {
+  if (!dev || !dev.address || isDeviceApple(dev)) return;
+  const cur = getDeviceType(dev);
+  const next = cur === 'speaker' ? 'headphones' : 'speaker';
+  deviceTypeOverrides = { ...deviceTypeOverrides, [dev.address]: next };
+  await window.airpodsAPI.saveSettings({ deviceTypeOverrides });
+  renderHero();
+  renderBtDevices();
+  renderDetails();
+}
+
+function getPrimaryBtDevice() {
+  return (
+    currentBtDevices.find((d) => isDeviceApple(d) && d.connected) ||
+    currentBtDevices.find((d) => (d.isAudioDevice || d.isAppleAudio) && d.connected) ||
+    currentBtDevices.find((d) => isDeviceApple(d)) ||
+    currentBtDevices.find((d) => d.isAudioDevice || d.isAppleAudio) ||
+    null
+  );
+}
+
 function renderHero() {
-  const appleBt = currentBtDevices.find((d) => d.isAppleAudio);
-  const connected = Boolean(appleBt && appleBt.connected);
-  const ble = connected ? currentBleState : null;
+  const primaryBt = getPrimaryBtDevice();
+  const isApple = isDeviceApple(primaryBt);
+  const devType = getDeviceType(primaryBt);
+  const connected = Boolean(primaryBt && primaryBt.connected);
+  const ble = connected && isApple ? currentBleState : null;
 
   $('brandDot').className = `brand-dot ${connected ? '' : 'idle'}`;
 
   if (connected && ble) {
-    $('heroModelName').textContent = appleBt.name;
+    $('heroModelName').textContent = primaryBt.name;
     const modelPrefix = `${locNative(ble.modelName)} · `;
     $('heroSubtitle').textContent = ble.lidOpen
       ? tr('heroLidOpenSub', { prefix: modelPrefix, rssi: ble.rssi })
       : tr('heroLiveSyncSub', { prefix: modelPrefix, rssi: ble.rssi });
     $('heroIllustration').innerHTML = window.AirPodsIcons.airpodsSVG(ble.modelType, ble.lidOpen);
-  } else if (appleBt) {
-    $('heroModelName').textContent = appleBt.name;
+  } else if (primaryBt && isApple) {
+    $('heroModelName').textContent = primaryBt.name;
     $('heroSubtitle').textContent = connected
       ? tr('heroConnectedWaitingSub')
       : tr('heroDisconnectedSub');
     $('heroIllustration').innerHTML = window.AirPodsIcons.airpodsSVG('airpods_pro', true);
+  } else if (primaryBt) {
+    $('heroModelName').textContent = primaryBt.name;
+    if (devType === 'speaker') {
+      $('heroSubtitle').textContent = connected
+        ? tr('heroSpeakerConnectedSub')
+        : tr('heroSpeakerDisconnectedSub');
+      $('heroIllustration').innerHTML = window.AirPodsIcons.speakerSVG(connected);
+    } else if (devType === 'headphones') {
+      $('heroSubtitle').textContent = connected
+        ? tr('heroHeadphonesConnectedSub')
+        : tr('heroHeadphonesDisconnectedSub');
+      $('heroIllustration').innerHTML = window.AirPodsIcons.headphonesSVG(connected);
+    } else {
+      $('heroSubtitle').textContent = connected
+        ? tr('heroGenericConnectedSub')
+        : tr('heroGenericDisconnectedSub');
+      $('heroIllustration').innerHTML = window.AirPodsIcons.headphonesSVG(connected);
+    }
   } else {
     $('heroModelName').textContent = tr('heroNotConnectedTitle');
     $('heroSubtitle').textContent = tr('heroNotConnectedSub');
@@ -111,7 +177,7 @@ function renderHero() {
   if (connected) {
     pill.textContent = tr('pillConnected');
     pill.className = 'status-pill connected';
-  } else if (appleBt) {
+  } else if (primaryBt) {
     pill.textContent = tr('pillDisconnected');
     pill.className = 'status-pill';
   } else {
@@ -119,35 +185,70 @@ function renderHero() {
     pill.className = 'status-pill';
   }
 
-  $('ringLeft').innerHTML = window.AirPodsIcons.batteryRingSVG(
-    ble ? ble.leftBattery : null,
-    Boolean(ble && ble.leftCharging)
-  );
-  $('ringRight').innerHTML = window.AirPodsIcons.batteryRingSVG(
-    ble ? ble.rightBattery : null,
-    Boolean(ble && ble.rightCharging)
-  );
-  $('ringCase').innerHTML = window.AirPodsIcons.batteryRingSVG(
-    ble && ble.hasCase ? ble.caseBattery : null,
-    Boolean(ble && ble.caseCharging)
-  );
+  const batteryRow = $('batteryRow');
+  const singleBatteryRow = $('singleBatteryRow');
 
-  $('inEarLeft').style.display = ble && ble.leftInEar ? 'inline-block' : 'none';
-  $('inEarRight').style.display = ble && ble.rightInEar ? 'inline-block' : 'none';
+  if (!primaryBt || isApple) {
+    batteryRow.style.display = '';
+    singleBatteryRow.style.display = 'none';
+    $('ringLeft').innerHTML = window.AirPodsIcons.batteryRingSVG(
+      ble ? ble.leftBattery : null,
+      Boolean(ble && ble.leftCharging)
+    );
+    $('ringRight').innerHTML = window.AirPodsIcons.batteryRingSVG(
+      ble ? ble.rightBattery : null,
+      Boolean(ble && ble.rightCharging)
+    );
+    $('ringCase').innerHTML = window.AirPodsIcons.batteryRingSVG(
+      ble && ble.hasCase ? ble.caseBattery : null,
+      Boolean(ble && ble.caseCharging)
+    );
+    $('inEarLeft').style.display = ble && ble.leftInEar ? 'inline-block' : 'none';
+    $('inEarRight').style.display = ble && ble.rightInEar ? 'inline-block' : 'none';
+  } else {
+    batteryRow.style.display = 'none';
+    const switchLabel = devType === 'speaker' ? tr('btnSwitchToHeadphones') : tr('btnSwitchToSpeaker');
+    const switchBtnHtml = `<button id="btnToggleDevType" class="type-switch-chip" type="button">${escapeHtml(switchLabel)}</button>`;
+    if (connected && primaryBt.batteryLevel != null) {
+      singleBatteryRow.style.display = 'flex';
+      singleBatteryRow.innerHTML = `
+        <div class="batt-item">
+          ${window.AirPodsIcons.batteryRingSVG(primaryBt.batteryLevel, false)}
+          <div class="batt-label">${escapeHtml(tr('deviceBatteryLabel'))}</div>
+          ${switchBtnHtml}
+        </div>
+      `;
+    } else if (connected) {
+      singleBatteryRow.style.display = 'flex';
+      singleBatteryRow.innerHTML = `
+        <div class="generic-audio-stack">
+          <span class="generic-audio-note">${escapeHtml(tr('genericAudioNote'))}</span>
+          ${switchBtnHtml}
+        </div>
+      `;
+    } else {
+      singleBatteryRow.style.display = 'flex';
+      singleBatteryRow.innerHTML = switchBtnHtml;
+    }
+    const toggleBtn = $('btnToggleDevType');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => toggleGenericDeviceType(primaryBt));
+    }
+  }
 
   const primaryBtn = $('btnPrimaryConnect');
-  if (!appleBt) {
+  if (!primaryBt) {
     primaryBtn.textContent = tr('btnFirstPair');
     primaryBtn.className = 'btn btn-primary';
     primaryBtn.onclick = () => window.airpodsAPI.openWizard();
   } else if (connected) {
-    primaryBtn.textContent = tr('btnDisconnectName', { name: appleBt.name });
+    primaryBtn.textContent = tr('btnDisconnectName', { name: primaryBt.name });
     primaryBtn.className = 'btn btn-danger';
-    primaryBtn.onclick = () => toggleBtConnection(appleBt);
+    primaryBtn.onclick = () => toggleBtConnection(primaryBt);
   } else {
-    primaryBtn.textContent = tr('btnConnectName', { name: appleBt.name });
+    primaryBtn.textContent = tr('btnConnectName', { name: primaryBt.name });
     primaryBtn.className = 'btn btn-primary';
-    primaryBtn.onclick = () => toggleBtConnection(appleBt);
+    primaryBtn.onclick = () => toggleBtConnection(primaryBt);
   }
 }
 
@@ -191,14 +292,17 @@ function renderBtDevices() {
 
   list.innerHTML = '';
   currentBtDevices.forEach((dev) => {
+    const devType = getDeviceType(dev);
+    const icon = devType === 'speaker' ? '🔊' : (devType === 'airpods' || devType === 'headphones' ? '🎧' : '📶');
+    const battSuffix = dev.connected && !isDeviceApple(dev) && dev.batteryLevel != null ? ` · ${dev.batteryLevel}%` : '';
     const row = document.createElement('div');
     row.className = `list-item ${dev.connected ? 'active' : ''}`;
     row.innerHTML = `
       <div class="item-left">
-        <div class="item-icon">${dev.isAppleAudio ? '🎧' : '📶'}</div>
+        <div class="item-icon">${icon}</div>
         <div class="item-meta">
           <div class="item-name">${escapeHtml(dev.name)}</div>
-          <div class="item-sub">${dev.connected ? tr('subConnected') : tr('subPairedDisconnected')} · ${escapeHtml(dev.address)}</div>
+          <div class="item-sub">${dev.connected ? tr('subConnected') : tr('subPairedDisconnected')}${battSuffix} · ${escapeHtml(dev.address)}</div>
         </div>
       </div>
       <div style="display:flex;gap:6px;flex-shrink:0;">
@@ -277,27 +381,64 @@ function formatPodDetail(batt, charging, inEar) {
 }
 
 function renderDetails() {
-  const appleBt = currentBtDevices.find((d) => d.isAppleAudio) || currentBtDevices[0] || null;
-  const connected = Boolean(appleBt && appleBt.connected);
-  const ble = connected ? currentBleState : null;
+  const primaryBt = getPrimaryBtDevice() || currentBtDevices[0] || null;
+  const isApple = isDeviceApple(primaryBt);
+  const devType = getDeviceType(primaryBt);
+  const connected = Boolean(primaryBt && primaryBt.connected);
+  const ble = connected && isApple ? currentBleState : null;
+
+  const typeLabel =
+    devType === 'speaker'
+      ? tr('valTypeSpeaker')
+      : (devType === 'headphones' ? tr('valTypeHeadphones') : tr('valTypeGeneric'));
 
   const idRows = [
-    kvRow(tr('kvDeviceName'), escapeHtml(appleBt ? appleBt.name : (ble ? locNative(ble.modelName) : tr('valNotConnected')))),
-    kvRow(tr('kvModel'), escapeHtml(ble ? locNative(ble.modelName) : tr('valWaitingBle'))),
-    kvRow(tr('kvModelId'), escapeHtml(ble ? ble.modelId : '--'), true),
+    kvRow(tr('kvDeviceName'), escapeHtml(primaryBt ? primaryBt.name : (ble ? locNative(ble.modelName) : tr('valNotConnected')))),
+  ];
+
+  if (isApple || !primaryBt) {
+    idRows.push(
+      kvRow(tr('kvModel'), escapeHtml(ble ? locNative(ble.modelName) : tr('valWaitingBle'))),
+      kvRow(tr('kvModelId'), escapeHtml(ble ? ble.modelId : '--'), true)
+    );
+  } else {
+    idRows.push(kvRow(tr('kvDeviceType'), escapeHtml(typeLabel)));
+    if (connected && primaryBt.batteryLevel != null) {
+      idRows.push(kvRow(tr('kvBattery'), `<b>${primaryBt.batteryLevel}%</b>`));
+    }
+  }
+
+  idRows.push(
     kvRow(
       tr('kvConnStatus'),
-      appleBt && appleBt.connected
+      primaryBt && primaryBt.connected
         ? `<span class="badge-tag green">${escapeHtml(tr('valClassicConnected'))}</span>`
-        : (appleBt ? `<span class="badge-tag">${escapeHtml(tr('subPairedDisconnected'))}</span>` : `<span class="badge-tag">${escapeHtml(tr('pillUnpaired'))}</span>`)
+        : (primaryBt ? `<span class="badge-tag">${escapeHtml(tr('subPairedDisconnected'))}</span>` : `<span class="badge-tag">${escapeHtml(tr('pillUnpaired'))}</span>`)
     ),
-    kvRow(tr('kvClassicMac'), escapeHtml(appleBt ? appleBt.address : '--'), true),
-    kvRow(tr('kvBleRpa'), escapeHtml(ble ? ble.address : '--'), true),
-    kvRow(tr('kvVendor'), escapeHtml(appleBt ? locNative(appleBt.appleVendorId || '0x004C (Apple Inc.)') : (ble ? '0x004C (Apple Inc.)' : '--'))),
-    kvRow(tr('kvCod'), escapeHtml(appleBt ? locNative(appleBt.classLabel || '--') : '--')),
-    kvRow(tr('kvSystemId'), escapeHtml(appleBt ? appleBt.id : '--'), true),
-  ];
+    kvRow(tr('kvClassicMac'), escapeHtml(primaryBt ? primaryBt.address : '--'), true)
+  );
+
+  if (isApple || !primaryBt) {
+    idRows.push(kvRow(tr('kvBleRpa'), escapeHtml(ble ? ble.address : '--'), true));
+  }
+
+  idRows.push(
+    kvRow(tr('kvVendor'), escapeHtml(primaryBt ? locNative(primaryBt.appleVendorId || '0x004C (Apple Inc.)') : (ble ? '0x004C (Apple Inc.)' : '--'))),
+    kvRow(tr('kvCod'), escapeHtml(primaryBt ? locNative(primaryBt.classLabel || '--') : '--')),
+    kvRow(tr('kvSystemId'), escapeHtml(primaryBt ? primaryBt.id : '--'), true)
+  );
+
   $('detailsIdentity').innerHTML = idRows.join('');
+
+  const sensorsCard = $('cardDetailsSensors');
+  const rawHexCard = $('cardDetailsRawHex');
+  if (primaryBt && !isApple) {
+    if (sensorsCard) sensorsCard.style.display = 'none';
+    if (rawHexCard) rawHexCard.style.display = 'none';
+  } else {
+    if (sensorsCard) sensorsCard.style.display = '';
+    if (rawHexCard) rawHexCard.style.display = '';
+  }
 
   if (ble) {
     const syncTime = new Date(ble.timestamp * 1000).toLocaleTimeString(currentLang === 'zh' ? 'zh-CN' : 'en-US', { hour12: false });
@@ -352,9 +493,149 @@ function renderDetails() {
   }
 }
 
+function renderVolume() {
+  const ctrl = $('volumeControl');
+  const slider = $('volumeSlider');
+  const fill = $('volumeFill');
+  const valEl = $('volumeValue');
+  const muteBtn = $('btnVolumeMute');
+  if (!ctrl || !slider || !fill || !valEl || !muteBtn) return;
+
+  const hasVal = typeof currentVolume === 'number' && !Number.isNaN(currentVolume);
+  const pct = hasVal ? Math.max(0, Math.min(100, Math.round(currentVolume))) : 0;
+  const muted = Boolean(currentVolumeMuted);
+
+  ctrl.classList.toggle('muted', muted || pct === 0);
+  fill.style.width = `${pct}%`;
+  slider.setAttribute('aria-valuenow', String(pct));
+
+  if (!hasVal) {
+    valEl.textContent = '--';
+    muteBtn.textContent = '🔊';
+  } else if (muted) {
+    valEl.textContent = tr('volumeMuted');
+    muteBtn.textContent = '🔇';
+  } else {
+    valEl.textContent = `${pct}%`;
+    muteBtn.textContent = pct === 0 ? '🔇' : (pct <= 33 ? '🔈' : (pct <= 66 ? '🔉' : '🔊'));
+  }
+}
+
+function applyVolumeFromState(vol) {
+  if (!vol || !vol.ok || typeof vol.level !== 'number') return;
+  if (isDraggingVolume) return;
+  currentVolume = vol.level;
+  currentVolumeMuted = Boolean(vol.muted);
+  renderVolume();
+}
+
+function sendVolumeThrottled(level, immediate = false) {
+  const clamped = Math.max(0, Math.min(100, Math.round(level)));
+  currentVolume = clamped;
+  if (clamped > 0 && currentVolumeMuted) {
+    currentVolumeMuted = false;
+  }
+  renderVolume();
+
+  const now = Date.now();
+  const elapsed = now - lastVolumeSentAt;
+  if (immediate || elapsed >= 40) {
+    clearTimeout(volumeThrottleTimer);
+    volumeThrottleTimer = null;
+    lastVolumeSentAt = now;
+    window.airpodsAPI.setVolume(clamped).catch(() => {});
+  } else if (!volumeThrottleTimer) {
+    volumeThrottleTimer = setTimeout(() => {
+      volumeThrottleTimer = null;
+      lastVolumeSentAt = Date.now();
+      window.airpodsAPI.setVolume(currentVolume).catch(() => {});
+    }, 40 - elapsed);
+  }
+}
+
+function bindVolumeEvents() {
+  const ctrl = $('volumeControl');
+  const slider = $('volumeSlider');
+  const muteBtn = $('btnVolumeMute');
+  if (!ctrl || !slider || !muteBtn) return;
+
+  const calcLevelFromClientX = (clientX) => {
+    const rect = slider.getBoundingClientRect();
+    if (!rect.width) return currentVolume ?? 50;
+    const ratio = (clientX - rect.left) / rect.width;
+    return Math.max(0, Math.min(100, Math.round(ratio * 100)));
+  };
+
+  slider.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    isDraggingVolume = true;
+    ctrl.classList.add('dragging');
+    try {
+      slider.setPointerCapture(e.pointerId);
+    } catch {}
+    sendVolumeThrottled(calcLevelFromClientX(e.clientX), true);
+  });
+
+  slider.addEventListener('pointermove', (e) => {
+    if (!isDraggingVolume) return;
+    sendVolumeThrottled(calcLevelFromClientX(e.clientX), false);
+  });
+
+  const finishDrag = (e) => {
+    if (!isDraggingVolume) return;
+    isDraggingVolume = false;
+    ctrl.classList.remove('dragging');
+    try {
+      if (slider.hasPointerCapture(e.pointerId)) {
+        slider.releasePointerCapture(e.pointerId);
+      }
+    } catch {}
+    sendVolumeThrottled(calcLevelFromClientX(e.clientX), true);
+  };
+
+  slider.addEventListener('pointerup', finishDrag);
+  slider.addEventListener('pointercancel', finishDrag);
+
+  ctrl.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const base = typeof currentVolume === 'number' ? currentVolume : 50;
+    const delta = e.deltaY < 0 ? 4 : -4;
+    sendVolumeThrottled(base + delta, true);
+  }, { passive: false });
+
+  slider.addEventListener('keydown', (e) => {
+    const base = typeof currentVolume === 'number' ? currentVolume : 50;
+    if (e.key === 'ArrowRight' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      sendVolumeThrottled(base + 2, true);
+    } else if (e.key === 'ArrowLeft' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      sendVolumeThrottled(base - 2, true);
+    } else if (e.key.toLowerCase() === 'm') {
+      e.preventDefault();
+      muteBtn.click();
+    }
+  });
+
+  muteBtn.addEventListener('click', async () => {
+    const nextMuted = !currentVolumeMuted;
+    currentVolumeMuted = nextMuted;
+    renderVolume();
+    try {
+      const res = await window.airpodsAPI.setMute(nextMuted);
+      applyVolumeFromState(res);
+    } catch {}
+  });
+}
+
 async function refreshAudioOnly() {
   try {
-    currentAudioDevices = await window.airpodsAPI.listAudioDevices();
+    const [devs, vol] = await Promise.all([
+      window.airpodsAPI.listAudioDevices(),
+      window.airpodsAPI.getVolume().catch(() => null),
+    ]);
+    currentAudioDevices = devs || [];
+    applyVolumeFromState(vol);
     renderAudioDevices();
     renderDetails();
   } catch {}
@@ -366,9 +647,11 @@ async function refreshAll() {
     currentBtDevices = status.btDevices || [];
     currentAudioDevices = status.audioDevices || [];
     currentBleState = status.bleState || null;
+    applyVolumeFromState(status.volume);
     renderHero();
     renderBtDevices();
     renderAudioDevices();
+    renderVolume();
     renderDetails();
   } catch {}
 }
@@ -405,15 +688,27 @@ async function loadSettings() {
   $('optAutoUpdate').checked = s.autoCheckUpdate !== false;
 
   currentVersion = s.appVersion || '1.0.4';
-  currentAuthor = s.author || 'Huangsh';
+  currentAuthor = s.author || 'o_mesut';
+  currentAuthorUrl = s.authorUrl || 'https://x.com/o_mesut_';
+  deviceTypeOverrides = (s.deviceTypeOverrides && typeof s.deviceTypeOverrides === 'object') ? s.deviceTypeOverrides : {};
   $('appVersionBadge').textContent = `v${currentVersion}`;
   $('aboutVersion').textContent = `v${currentVersion}`;
-  $('aboutAuthor').textContent = currentAuthor;
+  const aboutAuthorEl = $('aboutAuthor');
+  aboutAuthorEl.textContent = currentAuthor;
+  aboutAuthorEl.setAttribute('href', currentAuthorUrl);
+  aboutAuthorEl.setAttribute('title', currentAuthorUrl);
 
   applyTheme(s.theme || 'dark');
   applyLanguage(s.language || 'auto', s.resolvedLanguage);
 
-  if (s.latestUpdate) {
+  if (s.isStoreBuild) {
+    const autoUpdateRow = $('settingAutoUpdateRow');
+    if (autoUpdateRow) autoUpdateRow.style.display = 'none';
+    const checkBtn = $('btnCheckUpdate');
+    if (checkBtn) checkBtn.style.display = 'none';
+    const banner = $('updateBanner');
+    if (banner) banner.style.display = 'none';
+  } else if (s.latestUpdate) {
     renderUpdateInfo(s.latestUpdate);
   }
 }
@@ -435,6 +730,8 @@ function setLanguagePreference(pref) {
 }
 
 function bindEvents() {
+  bindVolumeEvents();
+
   $('tabControlBtn').addEventListener('click', () => switchTab('control'));
   $('tabDetailsBtn').addEventListener('click', () => switchTab('details'));
   $('btnRefreshDetails').addEventListener('click', async () => {
@@ -547,6 +844,13 @@ function bindEvents() {
     window.airpodsAPI.openExternal(url);
   });
 
+  $('aboutAuthor').addEventListener('click', (e) => {
+    e.preventDefault();
+    if (currentAuthorUrl) {
+      window.airpodsAPI.openExternal(currentAuthorUrl);
+    }
+  });
+
   $('btnBannerInstall').addEventListener('click', async () => {
     const btn = $('btnBannerInstall');
     btn.disabled = true;
@@ -599,6 +903,7 @@ function bindEvents() {
     if (Array.isArray(status.btDevices)) currentBtDevices = status.btDevices;
     if (Array.isArray(status.audioDevices)) currentAudioDevices = status.audioDevices;
     currentBleState = status.bleState || null;
+    applyVolumeFromState(status.volume);
     renderHero();
     renderBtDevices();
     renderAudioDevices();

@@ -70,6 +70,19 @@ BLUETOOTH_SERVICE_DISABLE = 0x00
 BLUETOOTH_SERVICE_ENABLE = 0x01
 
 APPLE_AUDIO_KEYWORDS = ("airpods", "beats", "powerbeats", "solo", "studio")
+SPEAKER_KEYWORDS = (
+    "speaker", "soundbar", "soundlink", "soundcore", "homepod", "marshall",
+    "jbl", "harman", "beosound", "sonos", "boom", "pill", "bose sound",
+    "trek", "tdk", "tribit", "megaboom", "wonderboom", "emberton",
+    "acton", "stanmore", "woburn", "kilburn", "minirig", "edifier",
+    "音箱", "音响", "小爱", "天猫精灵", "小度",
+)
+HEADPHONE_KEYWORDS = (
+    "headphone", "headset", "earbud", "earphone", "buds", "pods",
+    "wh-", "wf-", "quietcomfort", "momentum", "freebuds", "enco",
+    "耳机", "耳麦",
+)
+BLUETOOTH_BATTERY_PROP = "{104EA319-6EE2-4701-BD47-8DDBF425BBE5} 2"
 
 
 def _format_mac(address_int: int) -> str:
@@ -87,6 +100,51 @@ def _parse_mac(mac_str: str) -> int:
 def _is_apple_audio_name(name: str) -> bool:
     low = (name or "").lower()
     return any(k in low for k in APPLE_AUDIO_KEYWORDS)
+
+
+def _classify_device_type(name: str, is_apple: bool, is_audio_cod: bool, minor_cls: int) -> str:
+    if is_apple:
+        return "airpods"
+    low = (name or "").lower()
+    if any(k in low for k in SPEAKER_KEYWORDS):
+        return "speaker"
+    if any(k in low for k in HEADPHONE_KEYWORDS):
+        return "headphones"
+    if is_audio_cod:
+        if minor_cls in (5, 7, 8, 10):
+            return "speaker"
+        return "headphones"
+    return "other"
+
+
+async def _get_pnp_battery_level(info) -> Optional[int]:
+    """Read standard Windows Bluetooth battery level (0-100) via PnP ContainerId if reported."""
+    try:
+        props = getattr(info, "properties", None)
+        if not props or not props.has_key("System.Devices.ContainerId"):
+            return None
+        cid = props.lookup("System.Devices.ContainerId")
+        if not cid:
+            return None
+        cid_str = str(cid).strip("{}")
+        if not cid_str:
+            return None
+        aqs = f'System.Devices.ContainerId:="{{{cid_str}}}"'
+        devs = await DeviceInformation.find_all_async(
+            aqs,
+            [BLUETOOTH_BATTERY_PROP],
+            DeviceInformationKind.DEVICE,
+        )
+        for d in devs:
+            if d.properties.has_key(BLUETOOTH_BATTERY_PROP):
+                val = d.properties.lookup(BLUETOOTH_BATTERY_PROP)
+                if val is not None:
+                    pct = int(val)
+                    if 0 <= pct <= 100:
+                        return pct
+    except Exception:
+        pass
+    return None
 
 
 def _is_apple_vid_in_registry(mac_str: str) -> bool:
@@ -188,7 +246,17 @@ async def list_paired_devices() -> List[Dict[str, Any]]:
             is_audio_cod = major_cls == 4
             apple_vid = _is_apple_vid_in_registry(mac)
             is_apple = _is_apple_audio_name(name) or apple_vid
-            minor_map = {1: "头戴式耳麦", 2: "免提设备", 6: "立体声耳机", 7: "便携音频", 10: "Hi-Fi 音频"}
+            device_type = _classify_device_type(name, is_apple, is_audio_cod, minor_cls)
+            battery_level = await _get_pnp_battery_level(info) if connected else None
+            minor_map = {
+                1: "头戴式耳麦",
+                2: "免提设备",
+                5: "蓝牙音箱",
+                6: "立体声耳机",
+                7: "便携音频",
+                8: "车载音频",
+                10: "Hi-Fi 音频",
+            }
             class_label = f"音频 / {minor_map.get(minor_cls, f'类型 {minor_cls}')}" if is_audio_cod else f"Major {major_cls} / Minor {minor_cls}"
             devices.append({
                 "id": info.id,
@@ -200,14 +268,17 @@ async def list_paired_devices() -> List[Dict[str, Any]]:
                 "minorClass": minor_cls,
                 "classLabel": class_label,
                 "appleVendorId": "0x004C (Apple Inc.)" if apple_vid else ("名称匹配 Apple" if _is_apple_audio_name(name) else "标准蓝牙音频"),
-                "isAudioDevice": is_audio_cod,
+                "isApple": is_apple,
+                "deviceType": device_type,
+                "batteryLevel": battery_level,
+                "isAudioDevice": is_audio_cod or device_type in ("airpods", "speaker", "headphones"),
                 "isAppleAudio": is_apple or is_audio_cod,
             })
         except Exception:
             continue
 
-    # Sort Apple audio devices first, then connected, then alphabetical
-    devices.sort(key=lambda d: (not d["isAppleAudio"], not d["connected"], d["name"].lower()))
+    # Sort connected devices first (Apple before generic audio), then paired Apple, then paired audio
+    devices.sort(key=lambda d: (not d["connected"], not d["isApple"], not d["isAudioDevice"], d["name"].lower()))
     return devices
 
 

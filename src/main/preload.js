@@ -10,6 +10,9 @@ contextBridge.exposeInMainWorld('airpodsAPI', {
   pairBt: (id) => ipcRenderer.invoke('bridge:pairBt', id),
   listAudioDevices: () => ipcRenderer.invoke('bridge:listAudioDevices'),
   setDefaultAudio: (id) => ipcRenderer.invoke('bridge:setDefaultAudio', id),
+  getVolume: () => ipcRenderer.invoke('bridge:getVolume'),
+  setVolume: (level) => ipcRenderer.invoke('bridge:setVolume', level),
+  setMute: (muted) => ipcRenderer.invoke('bridge:setMute', muted),
   simulatePopup: (opts) => ipcRenderer.invoke('bridge:simulatePopup', opts),
 
   getSettings: () => ipcRenderer.invoke('app:getSettings'),

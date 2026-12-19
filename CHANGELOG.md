@@ -1,6 +1,14 @@
 # Changelog
 
-All notable changes to **AirPods Win Client** are documented in this file.
+All notable changes to **PodMate (AirPods Win Client)** are documented in this file.
+
+## v1.0.7
+- **Apple-Style Capsule Volume Control**: Added a macOS/iOS Control Center-style capsule volume slider at the top of the Audio Output card with smooth click/drag, mouse-wheel fine-tuning (`±4%`), keyboard control, one-click mute, and automatic volume sync when switching audio output devices.
+- **Bluetooth Speaker & Generic Audio Device Adaptation**: Split Apple hardware detection (`isApple`) from device form factor (`airpods` / `speaker` / `headphones`), added dedicated speaker & headphones vector illustrations, Windows PnP generic Bluetooth battery reading, one-click persisted icon switching (`Speaker` ↔ `Headphones`), and strict BLE isolation for non-Apple devices.
+- **Unified `PodMate` Branding & Microsoft Store Readiness**: Unified the app name as **PodMate** across English and Chinese UI, added Microsoft Store MSIX packaging configuration (`PodMate for Windows`), updated verified hardware list (AirPods 1, 2, 4 & AirPods Pro 2), and linked the author profile (`o_mesut`) to `https://x.com/o_mesut_`.
+- **苹果控制中心同款胶囊音量条**：在音频输出卡片顶部新增胶囊音量滑块，支持点击/拖拽、滚轮 `±4%` 微调、键盘快捷键与一键静音，切换输出设备自动同步系统音量。
+- **蓝牙音箱与多品牌蓝牙耳机自适应**：拆分 Apple 协议归属与设备形态识别，新增蓝牙音箱/通用耳机插画、Windows 系统通用电量读取、一键切换并记忆音箱/耳机图标，并隔离非苹果设备的 BLE 串扰；详情页自动隐藏无关的 Apple BLE 区块。
+- **品牌统一与 Microsoft Store 上架准备**：中英文界面统一命名为 **PodMate**，完善 MSIX 微软商店打包配置（**PodMate for Windows**），更新实测机型（AirPods 1/2/4 及 AirPods Pro 2 代）与作者信息（`o_mesut`）。
 
 ## v1.0.6
 - **Faster System-Proxy & Mirror Updater**: Switched update checks and downloads to Electron's native `net.fetch` (automatically honoring Windows system proxy / PAC), added automatic GitHub mirror fallback (`gh-proxy.com` / `ghfast.top`) when direct downloads stall or fail, displayed real-time download size & speed (`MB/s`), and added a one-click **Browser** download fallback button.

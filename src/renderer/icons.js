@@ -96,4 +96,51 @@ window.AirPodsIcons = {
       </svg>
     `;
   },
+
+  speakerSVG(connected = true) {
+    const ledColor = connected ? '#30d158' : '#8e8e93';
+    return `
+      <svg class="airpods-svg" width="120" height="86" viewBox="0 0 120 86" fill="none">
+        <defs>
+          <linearGradient id="spkBody" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f2f4f8"/>
+            <stop offset="60%" stop-color="#d7dde7"/>
+            <stop offset="100%" stop-color="#b4bcc9"/>
+          </linearGradient>
+          <linearGradient id="spkGrille" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stop-color="#2c2f38"/>
+            <stop offset="100%" stop-color="#1b1d23"/>
+          </linearGradient>
+        </defs>
+        <rect x="16" y="18" width="88" height="50" rx="16" fill="url(#spkBody)"/>
+        <rect x="22" y="24" width="76" height="38" rx="11" fill="url(#spkGrille)"/>
+        <circle cx="43" cy="43" r="12" stroke="rgba(255,255,255,0.22)" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+        <circle cx="43" cy="43" r="4.5" fill="rgba(255,255,255,0.28)"/>
+        <circle cx="77" cy="43" r="12" stroke="rgba(255,255,255,0.22)" stroke-width="2" fill="rgba(255,255,255,0.06)"/>
+        <circle cx="77" cy="43" r="4.5" fill="rgba(255,255,255,0.28)"/>
+        <circle cx="60" cy="31" r="2.3" fill="${ledColor}"/>
+        <circle cx="60" cy="31" r="4.8" fill="${ledColor}" opacity="0.28"/>
+      </svg>
+    `;
+  },
+
+  headphonesSVG(connected = true) {
+    const ledColor = connected ? '#30d158' : '#8e8e93';
+    return `
+      <svg class="airpods-svg" width="110" height="86" viewBox="0 0 110 86" fill="none">
+        <defs>
+          <linearGradient id="hpMetal" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#f5f6f8"/>
+            <stop offset="100%" stop-color="#b4bcc8"/>
+          </linearGradient>
+        </defs>
+        <path d="M22 46 C22 14, 88 14, 88 46" stroke="url(#hpMetal)" stroke-width="6.5" stroke-linecap="round"/>
+        <rect x="14" y="42" width="20" height="34" rx="10" fill="url(#hpMetal)"/>
+        <rect x="76" y="42" width="20" height="34" rx="10" fill="url(#hpMetal)"/>
+        <rect x="29" y="46" width="5" height="26" rx="2.5" fill="#2c2c32"/>
+        <rect x="76" y="46" width="5" height="26" rx="2.5" fill="#2c2c32"/>
+        <circle cx="86" cy="68" r="2.2" fill="${ledColor}"/>
+      </svg>
+    `;
+  },
 };

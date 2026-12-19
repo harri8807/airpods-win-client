@@ -24,7 +24,7 @@ function renderPopup(payload) {
   lastPayload = payload;
   const ble = payload.bleState;
   const btDevices = payload.btDevices || [];
-  latestAppleBt = btDevices.find((d) => d.isAppleAudio) || null;
+  latestAppleBt = btDevices.find((d) => d.isApple) || btDevices.find((d) => d.isAppleAudio) || null;
 
   $('popTitle').textContent = latestAppleBt
     ? latestAppleBt.name

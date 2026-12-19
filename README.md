@@ -1,10 +1,12 @@
-# AirPods Win Client
+# PodMate (AirPods Win Client)
 
 **English** | [简体中文](./README.zh-CN.md)
 
-> **Author**: Huangsh · **License**: MIT · **Version**: `v1.0.6`
+> **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
 >
-> **Verified Hardware**: Fully tested on **AirPods (2nd generation)** and **AirPods 4 (Active Noise Cancellation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
+> **Microsoft Store**: Planned release on the Microsoft Store as **PodMate for Windows**.
+>
+> **Verified Hardware**: Fully tested and verified on **AirPods (1st, 2nd, and 4th generation)** and **AirPods Pro (2nd generation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
 
 A modern Apple-style AirPods companion client for Windows 10/11 built with an **Electron frosted-glass UI + native Python Windows Bluetooth / BLE / CoreAudio bridge**, featuring dark & light themes and GitHub Releases auto-updating.
 
@@ -19,13 +21,16 @@ A modern Apple-style AirPods companion client for Windows 10/11 built with an **
 - **Open-Case Popup & Live BLE Battery**: Listens to Apple Proximity Pairing BLE advertisements (`0x004C / 0x07`) with multi-device office interference filtering, an iOS-style bottom-right popup on lid open, and smart charging-case battery caching when earbuds are worn.
 - **Connection-Aware State Sync**: Automatically pauses live BLE dashboard updates and in-ear triggers when no paired headset is connected, keeping your UI clean from nearby colleagues' AirPods.
 - **Device Details Panel**: Displays Classic Bluetooth MAC, BLE RPA address, hardware model ID, live RSSI signal quality, per-ear charging & in-ear status, lid state, associated audio endpoints, and copyable raw 27-byte BLE hex frames.
-- **One-Click Audio Output Switcher**: Lists active Windows playback endpoints and switches the default output device in one click (with optional auto-switch upon connecting AirPods).
+- **One-Click Audio Output Switcher & Capsule Volume Slider**: Lists active Windows playback endpoints, switches default output in one click (with optional auto-switch on connect), and includes an Apple Control Center-style capsule volume slider with click/drag, scroll-wheel fine-tuning (`±4%`), keyboard shortcuts, and one-click mute that syncs automatically per output device.
+- **Bluetooth Speaker & Multi-Brand Audio Support**: Distinguishes Apple AirPods from generic Bluetooth speakers and third-party headphones with dedicated vector illustrations, Windows PnP battery reporting, one-click manual speaker/headphones icon switching (persisted per MAC), and strict Apple BLE isolation so non-Apple devices never pick up nearby AirPods broadcasts.
 - **In-Ear Detection (Auto Pause / Resume)**: Integrates BLE in-ear flags with Windows Global System Media Transport Controls (GSMTC) to pause media when both earbuds are removed and resume when worn again.
 - **First-Time Pairing Wizard**: Step-by-step visual guide with Windows Classic Bluetooth (`AssociationEndpoint`) discovery and WinRT custom pairing (auto-connects and switches audio after pairing).
 - **Dark & Light Frosted-Glass Themes**: Synchronized Apple-style dark and light themes across the Control Center, open-case popup, and pairing wizard.
 - **Seamless Auto-Update via GitHub Releases**: Checks for new releases automatically, prioritizes `Setup-*.exe`, downloads with live progress, and cleanly exits the old client so the installer upgrades in place.
 
 ## Quick Start
+
+> **Microsoft Store (Coming Soon)**: This project is planned to be published on the Microsoft Store under the name **PodMate for Windows**.
 
 ### Option 1: Download Prebuilt Windows `.exe` (Recommended)
 Download the latest release from [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) — no Node.js or Python installation required:

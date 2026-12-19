@@ -87,10 +87,12 @@ class BridgeService:
                 bt_devs = await bt_windows.list_paired_devices()
                 apple_names = [d["name"] for d in bt_devs if d.get("isAppleAudio")]
                 audio_devs = audio_windows.list_audio_outputs(apple_names)
+                vol = audio_windows.get_master_volume()
                 ble = self._scanner.last_state.to_dict() if self._scanner.last_state else None
                 reply(req_id, True, {
                     "btDevices": bt_devs,
                     "audioDevices": audio_devs,
+                    "volume": vol,
                     "bleState": ble,
                     "config": self.config,
                 })
@@ -158,6 +160,22 @@ class BridgeService:
             elif action == "set_default_audio":
                 dev_id = params.get("id", "")
                 res = audio_windows.set_default_audio_output(dev_id)
+                if res.get("ok"):
+                    res["volume"] = audio_windows.get_master_volume()
+                reply(req_id, bool(res.get("ok")), res, res.get("error"))
+
+            elif action == "get_volume":
+                res = audio_windows.get_master_volume()
+                reply(req_id, bool(res.get("ok")), res, res.get("error"))
+
+            elif action == "set_volume":
+                level = params.get("level", 50)
+                res = audio_windows.set_master_volume(level)
+                reply(req_id, bool(res.get("ok")), res, res.get("error"))
+
+            elif action == "set_mute":
+                muted = bool(params.get("muted", False))
+                res = audio_windows.set_master_mute(muted)
                 reply(req_id, bool(res.get("ok")), res, res.get("error"))
 
             elif action == "set_config":

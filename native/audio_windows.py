@@ -4,8 +4,8 @@ from typing import List, Dict, Any, Optional
 try:
     import comtypes
     from comtypes import CoCreateInstance, GUID, IUnknown, COMMETHOD, HRESULT
-    from ctypes import POINTER, c_wchar_p, c_int
-    from pycaw.pycaw import AudioUtilities, EDataFlow, ERole
+    from ctypes import POINTER, cast, c_wchar_p, c_int
+    from pycaw.pycaw import AudioUtilities, EDataFlow, ERole, IAudioEndpointVolume
     AUDIO_AVAILABLE = True
 except ImportError:
     AUDIO_AVAILABLE = False
@@ -104,6 +104,67 @@ def set_default_audio_output(device_id: str) -> Dict[str, Any]:
         for role in (0, 1, 2):
             policy.SetDefaultEndpoint(device_id, role)
         return {"ok": True}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def _get_default_endpoint_volume():
+    if not AUDIO_AVAILABLE:
+        return None
+    _coinit_mta()
+    dev = AudioUtilities.GetSpeakers()
+    if dev is None:
+        return None
+    if hasattr(dev, "EndpointVolume") and dev.EndpointVolume is not None:
+        return dev.EndpointVolume
+    if hasattr(dev, "Activate"):
+        iface = dev.Activate(IAudioEndpointVolume._iid_, comtypes.CLSCTX_ALL, None)
+        return cast(iface, POINTER(IAudioEndpointVolume))
+    return None
+
+
+def get_master_volume() -> Dict[str, Any]:
+    if not AUDIO_AVAILABLE:
+        return {"ok": False, "level": None, "muted": False, "error": "pycaw/comtypes unavailable"}
+    try:
+        vol = _get_default_endpoint_volume()
+        if vol is None:
+            return {"ok": False, "level": None, "muted": False, "error": "No default audio output"}
+        scalar = float(vol.GetMasterVolumeLevelScalar())
+        level = max(0, min(100, int(round(scalar * 100))))
+        muted = bool(vol.GetMute())
+        return {"ok": True, "level": level, "muted": muted}
+    except Exception as exc:
+        return {"ok": False, "level": None, "muted": False, "error": str(exc)}
+
+
+def set_master_volume(level: int) -> Dict[str, Any]:
+    if not AUDIO_AVAILABLE:
+        return {"ok": False, "error": "pycaw/comtypes unavailable"}
+    try:
+        vol = _get_default_endpoint_volume()
+        if vol is None:
+            return {"ok": False, "error": "No default audio output"}
+        clamped = max(0, min(100, int(round(float(level)))))
+        vol.SetMasterVolumeLevelScalar(clamped / 100.0, None)
+        if clamped > 0 and bool(vol.GetMute()):
+            vol.SetMute(0, None)
+        return {"ok": True, "level": clamped, "muted": bool(vol.GetMute())}
+    except Exception as exc:
+        return {"ok": False, "error": str(exc)}
+
+
+def set_master_mute(muted: bool) -> Dict[str, Any]:
+    if not AUDIO_AVAILABLE:
+        return {"ok": False, "error": "pycaw/comtypes unavailable"}
+    try:
+        vol = _get_default_endpoint_volume()
+        if vol is None:
+            return {"ok": False, "error": "No default audio output"}
+        vol.SetMute(1 if muted else 0, None)
+        scalar = float(vol.GetMasterVolumeLevelScalar())
+        level = max(0, min(100, int(round(scalar * 100))))
+        return {"ok": True, "level": level, "muted": bool(muted)}
     except Exception as exc:
         return {"ok": False, "error": str(exc)}
 

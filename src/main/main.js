@@ -10,6 +10,15 @@ const pkg = require('../../package.json');
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 const SETTINGS_PATH = path.join(app.getPath('userData'), 'airpods-win-settings.json');
 
+function isMsixPackage() {
+  if (process.windowsStore) return true;
+  const exePath = String(process.execPath || '').toLowerCase();
+  if (exePath.includes('\\windowsapps\\')) return true;
+  return false;
+}
+
+const IS_STORE_BUILD = isMsixPackage();
+
 const DEFAULT_SETTINGS = {
   inEarDetection: true,
   autoSwitchAudio: true,
@@ -21,6 +30,7 @@ const DEFAULT_SETTINGS = {
   language: 'auto',
   autoCheckUpdate: true,
   githubRepo: 'harri8807/airpods-win-client',
+  deviceTypeOverrides: {},
 };
 
 function getCurrentLang() {
@@ -29,13 +39,22 @@ function getCurrentLang() {
 
 function getEnrichedSettings() {
   const systemLocale = app.getLocale();
+  const authorName =
+    typeof pkg.author === 'string'
+      ? pkg.author
+      : (pkg.author && pkg.author.name) || 'o_mesut';
+  const authorUrl =
+    (pkg.author && typeof pkg.author === 'object' && pkg.author.url) ||
+    'https://x.com/o_mesut_';
   return {
     ...settings,
     systemLocale,
     resolvedLanguage: resolveLanguage(settings.language, systemLocale),
     appVersion: pkg.version || app.getVersion(),
-    author: pkg.author || 'Huangsh',
+    author: authorName,
+    authorUrl,
     latestUpdate: latestUpdateInfo,
+    isStoreBuild: IS_STORE_BUILD,
   };
 }
 
@@ -251,8 +270,18 @@ function formatBatterySummary(ble, lang) {
   return parts.length ? `${model} · ${parts.join('  ')}` : model;
 }
 
+function isRealAppleDevice(d) {
+  if (!d) return false;
+  if (typeof d.isApple === 'boolean') return d.isApple;
+  return Boolean(d.isAppleAudio);
+}
+
 function hasConnectedAppleDevice() {
-  return latestBtDevices.some((d) => d.isAppleAudio && d.connected);
+  return latestBtDevices.some((d) => isRealAppleDevice(d) && d.connected);
+}
+
+function hasConnectedAudioDevice() {
+  return latestBtDevices.some((d) => (d.isApple || d.isAudioDevice || d.isAppleAudio) && d.connected);
 }
 
 function updateTrayMenu() {
@@ -260,16 +289,25 @@ function updateTrayMenu() {
 
   const lang = getCurrentLang();
   const hasConnectedApple = hasConnectedAppleDevice();
-  tray.setImage(createTrayIcon(hasConnectedApple));
+  const hasConnectedAny = hasConnectedAudioDevice();
+  tray.setImage(createTrayIcon(hasConnectedAny));
 
-  const battLine = hasConnectedApple ? formatBatterySummary(latestBleState, lang) : null;
+  let battLine = hasConnectedApple ? formatBatterySummary(latestBleState, lang) : null;
+  if (!battLine && hasConnectedAny) {
+    const activeGeneric = latestBtDevices.find((d) => d.connected && (d.isAudioDevice || d.isAppleAudio));
+    if (activeGeneric) {
+      battLine = activeGeneric.batteryLevel != null
+        ? `${activeGeneric.name} · ${activeGeneric.batteryLevel}%`
+        : activeGeneric.name;
+    }
+  }
   tray.setToolTip(
     battLine ? `${t(lang, 'appName')}\n${battLine}` : t(lang, 'trayTooltipDefault')
   );
 
-  const appleDevices = latestBtDevices.filter((d) => d.isAppleAudio);
-  const deviceItems = appleDevices.length
-    ? appleDevices.map((dev) => ({
+  const audioDevices = latestBtDevices.filter((d) => d.isApple || d.isAudioDevice || d.isAppleAudio);
+  const deviceItems = audioDevices.length
+    ? audioDevices.map((dev) => ({
         label: `${dev.connected ? t(lang, 'trayConnectedPrefix') : t(lang, 'trayDisconnectedPrefix')}  ${dev.name} (${dev.connected ? t(lang, 'trayClickDisconnect') : t(lang, 'trayClickConnect')})`,
         click: async () => {
           try {
@@ -355,6 +393,7 @@ async function refreshDevicesSilent() {
       broadcast('app:statusSync', {
         btDevices: latestBtDevices,
         audioDevices: latestAudioDevices,
+        volume: status.volume || null,
         bleState: latestBleState,
       });
     }
@@ -363,7 +402,7 @@ async function refreshDevicesSilent() {
 
 function setupTray() {
   tray = new Tray(createTrayIcon(false));
-  tray.setToolTip('AirPods 伴侣');
+  tray.setToolTip(t(getCurrentLang(), 'appName'));
   tray.on('click', () => {
     if (dashboardWin && !dashboardWin.isDestroyed() && dashboardWin.isVisible()) {
       dashboardWin.hide();
@@ -471,6 +510,18 @@ function setupIPC() {
     return res;
   });
 
+  ipcMain.handle('bridge:getVolume', async () => {
+    return bridge.call('get_volume');
+  });
+
+  ipcMain.handle('bridge:setVolume', async (_e, level) => {
+    return bridge.call('set_volume', { level });
+  });
+
+  ipcMain.handle('bridge:setMute', async (_e, muted) => {
+    return bridge.call('set_mute', { muted: Boolean(muted) });
+  });
+
   ipcMain.handle('bridge:simulatePopup', async (_e, opts = {}) => {
     return bridge.call('simulate_popup', opts);
   });
@@ -478,6 +529,15 @@ function setupIPC() {
   ipcMain.handle('app:getSettings', () => getEnrichedSettings());
   ipcMain.handle('app:saveSettings', (_e, patch) => saveSettings(patch));
   ipcMain.handle('app:checkUpdate', async (_e, repoOverride) => {
+    if (IS_STORE_BUILD) {
+      return {
+        ok: false,
+        storeManaged: true,
+        error: getCurrentLang() === 'zh'
+          ? 'Microsoft Store 版本由应用商店自动更新'
+          : 'Updates are managed by Microsoft Store',
+      };
+    }
     const repo = repoOverride || settings.githubRepo || 'harri8807/airpods-win-client';
     const res = await checkForUpdates({
       repo,
@@ -491,6 +551,15 @@ function setupIPC() {
     return res;
   });
   ipcMain.handle('app:installUpdate', async (_e, updateInfo) => {
+    if (IS_STORE_BUILD) {
+      return {
+        ok: false,
+        storeManaged: true,
+        error: getCurrentLang() === 'zh'
+          ? 'Microsoft Store 版本由应用商店自动更新'
+          : 'Updates are managed by Microsoft Store',
+      };
+    }
     const info = updateInfo || latestUpdateInfo;
     const res = await downloadAndInstallUpdate(info, PROJECT_ROOT, (progress) => {
       broadcast('app:updateProgress', progress);
@@ -552,8 +621,8 @@ if (!gotLock) {
 
     setInterval(() => refreshDevicesSilent(), 10000);
 
-    // Silent auto-check for GitHub updates 8s after launch
-    if (settings.autoCheckUpdate) {
+    // Silent auto-check for GitHub updates 8s after launch (disabled in Microsoft Store / MSIX builds)
+    if (!IS_STORE_BUILD && settings.autoCheckUpdate) {
       setTimeout(async () => {
         try {
           const res = await checkForUpdates({
