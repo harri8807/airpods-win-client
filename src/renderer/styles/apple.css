@@ -651,7 +651,7 @@ html, body {
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   background: rgba(255, 255, 255, 0.08);
   color: var(--text-primary);
   font-size: 15px;
@@ -671,11 +671,11 @@ html, body {
   transform: scale(0.94);
 }
 
-body.theme-light .volume-mute-btn {
+:root[data-theme="light"] .volume-mute-btn {
   background: rgba(0, 0, 0, 0.05);
 }
 
-body.theme-light .volume-mute-btn:hover {
+:root[data-theme="light"] .volume-mute-btn:hover {
   background: rgba(0, 0, 0, 0.10);
 }
 
@@ -685,7 +685,7 @@ body.theme-light .volume-mute-btn:hover {
   height: 34px;
   border-radius: 11px;
   background: rgba(255, 255, 255, 0.10);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-subtle);
   overflow: hidden;
   cursor: ew-resize;
   user-select: none;
@@ -698,7 +698,7 @@ body.theme-light .volume-mute-btn:hover {
   border-color: var(--apple-blue);
 }
 
-body.theme-light .volume-slider {
+:root[data-theme="light"] .volume-slider {
   background: rgba(0, 0, 0, 0.06);
 }
 
@@ -712,7 +712,7 @@ body.theme-light .volume-slider {
   transition: width 0.06s linear, background 0.18s ease;
 }
 
-body.theme-light .volume-fill {
+:root[data-theme="light"] .volume-fill {
   background: linear-gradient(90deg, rgba(0, 122, 255, 0.22), rgba(0, 122, 255, 0.36));
 }
 
@@ -724,7 +724,7 @@ body.theme-light .volume-fill {
   background: rgba(142, 142, 147, 0.38);
 }
 
-body.theme-light .volume-control.muted .volume-fill {
+:root[data-theme="light"] .volume-control.muted .volume-fill {
   background: rgba(142, 142, 147, 0.24);
 }
 
