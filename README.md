@@ -2,6 +2,8 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/omesut)
+
 > **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
 >
 > **Microsoft Store**: Planned release on the Microsoft Store as **PodMate for Windows**.
@@ -62,3 +64,10 @@ This repository includes `.github/workflows/release.yml`:
 
 ## Changelog
 See [CHANGELOG.md](./CHANGELOG.md) or [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) for the full release history.
+
+## Support
+PodMate is free and open-source. If it saves you time every day, consider starring the repository or buying me a coffee ☕:
+
+<a href="https://buymeacoffee.com/omesut" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44" />
+</a>

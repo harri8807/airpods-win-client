@@ -59,3 +59,10 @@
 
 ## 更新记录
 完整版本变更日志请查看 [CHANGELOG.md](./CHANGELOG.md) 或 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases)。
+
+## 支持作者
+如果 **PodMate** 帮到了你，欢迎点个 ⭐ Star，也可以通过 Buy Me a Coffee 请作者喝杯咖啡 ☕：
+
+<a href="https://buymeacoffee.com/omesut" target="_blank">
+  <img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me A Coffee" height="44" />
+</a>
