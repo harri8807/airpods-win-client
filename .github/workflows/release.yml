@@ -1,4 +1,4 @@
-name: Release AirPods Win Client
+name: Release PodMate for Windows
 
 on:
   push:
@@ -24,7 +24,6 @@ jobs:
           $repo = $env:GITHUB_REPOSITORY
           $notes = @()
 
-          # 1. Extract matching section from CHANGELOG.md if present
           if (Test-Path "CHANGELOG.md") {
             $lines = Get-Content "CHANGELOG.md" -Encoding UTF8
             $capture = $false
@@ -50,7 +49,6 @@ jobs:
             }
           }
 
-          # 2. Append commit list since previous tag
           $prevTag = (git tag --sort=-v:refname | Where-Object { $_ -ne $tag } | Select-Object -First 1)
           if ($prevTag) {
             $commits = git log "$prevTag..$tag" --pretty=format:"- %s (%h)"
@@ -74,32 +72,66 @@ jobs:
         with:
           node-version: "22"
 
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.11"
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
 
-      - name: Install Node dependencies
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "src-tauri -> target"
+
+      - name: Install Tauri CLI
         run: npm install
 
-      - name: Build standalone native bridge.exe
+      - name: Run Rust unit tests
         shell: pwsh
         run: |
-          Set-Location native
-          python -m pip install --upgrade pip
-          python -m pip install -r requirements.txt pyinstaller
-          python -m PyInstaller --noconfirm --onefile --console --name bridge --collect-all bleak --collect-all winrt --collect-all pycaw --collect-all comtypes bridge.py
+          Set-Location src-tauri
+          cargo test --lib
 
-      - name: Build Windows Setup.exe and Portable.exe
+      - name: Build Tauri 2 Windows Setup and Portable executables
+        shell: pwsh
+        run: |
+          npm run build:win
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $nsis = Get-ChildItem "src-tauri/target/release/bundle/nsis/*-setup.exe" | Select-Object -First 1
+          if (-not $nsis) { throw "NSIS setup executable not found" }
+          Copy-Item $nsis.FullName "dist/PodMate-Setup-$ver.exe" -Force
+          Copy-Item "src-tauri/target/release/podmate.exe" "dist/PodMate-Portable-$ver.exe" -Force
+          Get-ChildItem dist | Select-Object Name, @{N="MB";E={[math]::Round($_.Length/1MB, 2)}}
+
+      - name: Build unsigned Microsoft Store MSIX package (Workflow Artifact only)
+        shell: pwsh
+        run: |
+          $ver = $env:GITHUB_REF_NAME.TrimStart('v')
+          $parts = $ver.Split('.')
+          while ($parts.Count -lt 4) { $parts += '0' }
+          $msixVer = ($parts[0..3] -join '.')
+          .\scripts\build-msix.ps1 -Version $msixVer
+
+      - name: Upload Microsoft Store MSIX Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: PodMate-Store-MSIX-${{ github.ref_name }}
+          path: dist-store/PodMate_*_x64.msix
+          retention-days: 90
+
+      - name: Remove previous release for this tag if overwriting
+        shell: pwsh
         env:
-          CSC_IDENTITY_AUTO_DISCOVERY: false
-        run: npm run build:win
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ErrorActionPreference = 'Continue'
+          $tag = $env:GITHUB_REF_NAME
+          gh release delete $tag --yes 2>$null | Out-Null
+          exit 0
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: "AirPods Win Client ${{ github.ref_name }}"
+          name: "PodMate ${{ github.ref_name }}"
           body_path: release-notes.md
           files: |
-            dist/AirPods-Win-Client-Setup-*.exe
-            dist/AirPods-Win-Client-Portable-*.exe
+            dist/PodMate-Setup-*.exe
+            dist/PodMate-Portable-*.exe

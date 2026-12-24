@@ -1,0 +1,77 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "PodMate",
+  "version": "2.0.0",
+  "identifier": "com.huangsh.podmate",
+  "build": {
+    "frontendDist": "../src"
+  },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [
+      {
+        "label": "dashboard",
+        "title": "PodMate",
+        "url": "renderer/dashboard.html",
+        "width": 440,
+        "height": 680,
+        "minWidth": 400,
+        "minHeight": 560,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": true,
+        "visible": false,
+        "center": true
+      },
+      {
+        "label": "wizard",
+        "title": "PodMate - First-Time Pairing Wizard",
+        "url": "renderer/wizard.html",
+        "width": 490,
+        "height": 600,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "visible": false,
+        "center": true
+      },
+      {
+        "label": "popup",
+        "title": "PodMate Popup",
+        "url": "renderer/popup.html",
+        "width": 360,
+        "height": 278,
+        "decorations": false,
+        "transparent": true,
+        "shadow": false,
+        "resizable": false,
+        "alwaysOnTop": true,
+        "skipTaskbar": true,
+        "visible": false
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.ico",
+      "icons/icon.png"
+    ],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "headerImage": null
+      }
+    }
+  }
+}

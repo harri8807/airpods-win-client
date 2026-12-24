@@ -1,6 +1,9 @@
 node_modules/
 dist/
+dist-store/
 out/
+src-tauri/target/
+src-tauri/gen/
 native/.venv/
 native/build/
 native/dist/

@@ -2,6 +2,18 @@
 
 All notable changes to **PodMate (AirPods Win Client)** are documented in this file.
 
+## v2.0.0
+- **Tauri 2 + Pure Rust Rewrite (~98% Smaller)**: Completely replaced Electron 35 + Python/PyInstaller (`bridge.exe`) with a single-binary **Tauri 2 + pure Rust (`windows` crate)** architecture. Installer dropped from ~100 MB to **~1.98 MB**, Microsoft Store MSIX dropped from 131.6 MB to **~2.48 MB**, with instant cold launch and drastically lower background memory usage.
+- **Native Rust WinRT & CoreAudio Engine**: Reimplemented Apple Proximity Pairing BLE (`0x004C / 0x07`) monitoring, office anti-interference & case battery caching (`airpods_ble.rs`), CoreAudio volume/mute + `IPolicyConfig` output switching + GSMTC in-ear auto-pause (`audio_windows.rs`), Classic Bluetooth A2DP/HFP service toggle & WinRT pairing/unpairing (`bt_windows.rs`), and GitHub Releases mirror-fallback auto-updater (`updater.rs`) directly in Rust with zero Python subprocesses.
+- **6-Language Localization (Follow System Default)**: Added full UI, popup, wizard, and system tray translations for **English, Simplified Chinese, Traditional Chinese, Japanese, Korean, and German**, with automatic Windows BCP-47 locale detection (`auto` default) and a compact language selector.
+- **Refined Default Light Experience**: Set frosted-glass Light Mode as the default theme across all windows and simplified the Device Details tab by removing raw developer-facing endpoint IDs and raw hex dumps.
+- **Streamlined Store MSIX Packaging**: Added `store/msix/AppxManifest.xml` and `scripts/build-msix.ps1` with native Windows `StartupTask` support (`PodMateStartup`), 6 declared store languages, and automated CI MSIX artifact builds.
+- **Tauri 2 + 纯 Rust 轻量级重构（体积直降 98%）**：全面替代原 Electron 35 + Python/PyInstaller（`bridge.exe`）架构，安装包由 ~100 MB 降至 **约 1.98 MB**，微软商店 MSIX 由 131.6 MB 降至 **约 2.48 MB**，单进程毫秒级启动、后台常驻内存大幅降低。
+- **全量纯 Rust 原生系统引擎**：零子进程原生实现 Apple BLE 电量监听与防串扰（`airpods_ble.rs`）、CoreAudio 音量控制 / 默认音频切换 / GSMTC 入耳检测（`audio_windows.rs`）、WinRT 蓝牙配对与 A2DP/HFP 一键连接断开（`bt_windows.rs`），以及带镜像加速回退的 GitHub Releases 在线更新器（`updater.rs`）。
+- **新增 6 国语言支持（默认跟随系统）**：完整支持 **英语、简体中文、繁體中文、日本語、한국어、Deutsch**，通过 Windows 系统语言自动匹配，并同步适配控制中心、弹窗、向导与系统托盘菜单。
+- **体验精简与浅色默认主题**：默认启用苹果风浅色磨砂主题，精简设备详情页隐藏底层音频端点 ID 与原始 Hex 帧。
+- **新一代微软商店 MSIX 打包链路**：新增 `store/msix/AppxManifest.xml`、`scripts/build-msix.ps1` 与 WinRT `StartupTask` 自启支持，GitHub Actions 发版自动同步产出 Setup、Portable 与 MSIX 商店包。
+
 ## v1.0.7
 - **Apple-Style Capsule Volume Control**: Added a macOS/iOS Control Center-style capsule volume slider at the top of the Audio Output card with smooth click/drag, mouse-wheel fine-tuning (`±4%`), keyboard control, one-click mute, and automatic volume sync when switching audio output devices.
 - **Bluetooth Speaker & Generic Audio Device Adaptation**: Split Apple hardware detection (`isApple`) from device form factor (`airpods` / `speaker` / `headphones`), added dedicated speaker & headphones vector illustrations, Windows PnP generic Bluetooth battery reading, one-click persisted icon switching (`Speaker` ↔ `Headphones`), and strict BLE isolation for non-Apple devices.

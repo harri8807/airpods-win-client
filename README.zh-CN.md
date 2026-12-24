@@ -5,13 +5,13 @@
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-PodMate%20for%20Windows-0078D6?style=flat&logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NV6QN02Q3J7)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/omesut)
 
-> **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
+> **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v2.0.0` (Tauri 2 + Pure Rust · ~2 MB)
 >
 > **Microsoft Store**：现已正式上架 Windows 微软商店 — **[PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)**（$2.99，官方签名 MSIX 版，由商店自动托管更新）。
 >
 > **实测兼容设备**：已在 **AirPods 1、2、4** 以及 **AirPods Pro（第 2 代）** 上完整实测验证通过（配对、一键连接/断开、实时电量、开盖弹窗、音频切换、入耳检测）。
 
-一款面向 Windows 10/11 的苹果蓝牙耳机伴侣桌面客户端，采用 **Electron 苹果风磨砂玻璃界面 + Python 原生 Windows 蓝牙 / BLE / 音频桥接**，支持深色 / 浅色主题与 GitHub Releases 自动在线更新。
+一款面向 Windows 10/11 的超轻量级苹果蓝牙耳机伴侣桌面客户端，采用 **Tauri 2 + 纯 Rust 原生 Windows WinRT / BLE / CoreAudio 引擎**（单安装包仅约 **2 MB**，MSIX 商店包约 **2.5 MB**，零 Python 子进程），提供苹果风磨砂玻璃深浅主题与 GitHub Releases 自动在线更新。
 
 ## 界面预览
 
@@ -37,29 +37,31 @@
 前往 **[Microsoft Store 获取 PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)**（$2.99），采用微软官方签名 MSIX 封装、商店自动静默更新，也欢迎借此支持作者持续维护。
 
 ### 方式二：直接下载预编译 `.exe`（免费，GitHub Releases）
-前往 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) 下载最新版本，无需安装 Node.js 和 Python，开箱即用：
-- **`AirPods-Win-Client-Setup-*.exe`**：标准 Windows 安装包（支持自定义安装路径与桌面快捷方式）。
-- **`AirPods-Win-Client-Portable-*.exe`**：单文件绿色免安装版。
+前往 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) 下载最新版本，无需安装额外运行库，开箱即用：
+- **`PodMate-Setup-*.exe`**：标准 Windows 安装包（约 2 MB，支持开始菜单与卸载管理）。
+- **`PodMate-Portable-*.exe`**：单文件绿色免安装版（约 5 MB）。
 
-### 方式三：从源码运行
-1. 安装依赖：
+### 方式三：从源码运行（需 Rust + Node.js）
+1. 安装 Tauri CLI 依赖：
    ```powershell
    npm install
-   cd native
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
-2. 启动应用：双击 `start.bat` 或运行 `npm start`。
+2. 开发模式运行：双击 `start.bat` 或运行 `npm run dev`。
+3. 编译 Release 安装包与微软商店 MSIX：
+   ```powershell
+   npm run build:win
+   npm run build:msix
+   ```
 
 ## GitHub 开源与自动发版说明
 本项目已配置 GitHub Actions 自动发版工作流（`.github/workflows/release.yml`）：
-1. 修改 `package.json` 中的 `"version"`（例如 `1.0.5`）。
+1. 同步更新 `package.json` 与 `src-tauri/Cargo.toml`、`src-tauri/tauri.conf.json` 中的版本号（例如 `2.0.0`）。
 2. 提交并推送对应 Tag：
    ```powershell
-   git tag -a v1.0.5 -m "Release v1.0.5"
+   git tag -a v2.0.0 -m "Release v2.0.0"
    git push origin main --tags
    ```
-3. GitHub Actions 会自动编译独立 `bridge.exe`、打包 `Setup-*.exe` 与 `Portable-*.exe`，自动提取 [CHANGELOG.md](./CHANGELOG.md) 对应版本变更日志并发布 **GitHub Release**。
+3. GitHub Actions 会自动执行 `cargo test --lib`、编译优化版 Tauri 2 `PodMate-Setup-*.exe`、`PodMate-Portable-*.exe` 以及无签名 `PodMate_*_x64.msix`（Workflow Artifact），并自动提取 [CHANGELOG.md](./CHANGELOG.md) 变更日志发布 **GitHub Release**。
 
 ## 更新记录
 完整版本变更日志请查看 [CHANGELOG.md](./CHANGELOG.md) 或 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases)。

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,11 +8,11 @@
 </head>
 <body>
   <div class="app-shell">
-    <header class="titlebar">
-      <div class="titlebar-brand">
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="titlebar-brand" data-tauri-drag-region>
         <span id="brandDot" class="brand-dot idle"></span>
         <span data-i18n="appName">PodMate</span>
-        <span id="appVersionBadge" class="version-pill">v1.0.6</span>
+        <span id="appVersionBadge" class="version-pill">v2.0.0</span>
       </div>
       <div class="window-controls">
         <button id="btnQuickLang" class="win-btn" style="width:auto;padding:0 8px;border-radius:99px;font-size:11px;font-weight:600;" title="Switch Language">EN</button>
@@ -173,13 +173,17 @@
         <div class="setting-row">
           <div>
             <div class="setting-label" data-i18n="setLangTitle">Display Language</div>
-            <div class="setting-desc" data-i18n="setLangDesc">Follow system language by default (non-Chinese defaults to English)</div>
+            <div class="setting-desc" data-i18n="setLangDesc">Follow Windows system language by default</div>
           </div>
-          <div style="display:flex;gap:4px;flex-shrink:0;">
-            <button id="btnLangAuto" class="btn btn-xs btn-secondary" data-i18n="langAuto">Auto</button>
-            <button id="btnLangEn" class="btn btn-xs btn-secondary" data-i18n="langEn">EN</button>
-            <button id="btnLangZh" class="btn btn-xs btn-secondary" data-i18n="langZh">中文</button>
-          </div>
+          <select id="optLanguage" class="apple-select" aria-label="Display Language">
+            <option value="auto" data-i18n="langAuto">Auto (System)</option>
+            <option value="en">English</option>
+            <option value="zh">简体中文</option>
+            <option value="zh-TW">繁體中文</option>
+            <option value="ja">日本語</option>
+            <option value="ko">한국어</option>
+            <option value="de">Deutsch</option>
+          </select>
         </div>
 
         <div class="setting-row">
@@ -218,12 +222,12 @@
           </div>
           <div class="kv-row">
             <span class="kv-key" data-i18n="labelVersion">Current Version</span>
-            <span id="aboutVersion" class="kv-val mono">v1.0.7</span>
+            <span id="aboutVersion" class="kv-val mono">v2.0.0</span>
           </div>
         </div>
       </section>
 
-      <div id="footerVersion" class="footer-version">PodMate · v1.0.7 · Author: o_mesut</div>
+      <div id="footerVersion" class="footer-version">PodMate · v2.0.0 · Author: o_mesut</div>
       </div>
 
       <!-- Device Details Tab -->
@@ -243,27 +247,13 @@
           </div>
           <div id="detailsSensors" class="kv-list"></div>
         </section>
-
-        <section class="card">
-          <div class="card-header">
-            <span class="card-title" data-i18n="detailsAudioTitle">Associated Audio Endpoints</span>
-          </div>
-          <div id="detailsAudio" class="kv-list"></div>
-        </section>
-
-        <section id="cardDetailsRawHex" class="card">
-          <div class="card-header">
-            <span class="card-title" data-i18n="detailsRawHexTitle">Raw Apple BLE Frame (0x004C)</span>
-            <button id="btnCopyHex" class="icon-link" data-i18n="btnCopyHex">Copy Hex</button>
-          </div>
-          <div id="detailsRawHex" class="raw-hex-box">--</div>
-        </section>
       </div>
     </main>
   </div>
 
   <div id="toast" class="toast"></div>
 
+  <script src="tauri-bridge.js"></script>
   <script src="../shared/i18n.js"></script>
   <script src="icons.js"></script>
   <script src="dashboard.js"></script>

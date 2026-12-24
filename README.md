@@ -5,13 +5,13 @@
 [![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-PodMate%20for%20Windows-0078D6?style=flat&logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NV6QN02Q3J7)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/omesut)
 
-> **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
+> **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v2.0.0` (Tauri 2 + Pure Rust · ~2 MB)
 >
 > **Microsoft Store**: Available now on the Microsoft Store as **[PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)** ($2.99 — officially signed MSIX with Store-managed updates).
 >
 > **Verified Hardware**: Fully tested and verified on **AirPods (1st, 2nd, and 4th generation)** and **AirPods Pro (2nd generation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
 
-A modern Apple-style AirPods companion client for Windows 10/11 built with an **Electron frosted-glass UI + native Python Windows Bluetooth / BLE / CoreAudio bridge**, featuring dark & light themes and GitHub Releases auto-updating.
+An ultra-lightweight Apple-style AirPods companion client for Windows 10/11 built with **Tauri 2 + a pure Rust native Windows WinRT / BLE / CoreAudio engine** (~2 MB installer, ~2.5 MB Store MSIX, zero Python subprocesses), featuring dark & light frosted-glass themes and GitHub Releases auto-updating.
 
 ## Screenshots
 
@@ -37,32 +37,34 @@ A modern Apple-style AirPods companion client for Windows 10/11 built with an **
 Get **[PodMate for Windows on Microsoft Store](https://apps.microsoft.com/detail/9NV6QN02Q3J7)** ($2.99) — officially signed MSIX package with seamless Store-managed updates, and a great way to support ongoing development.
 
 ### Option 2: Download Prebuilt Windows `.exe` (Free, GitHub Releases)
-Download the latest release from [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) — no Node.js or Python installation required:
-- **`AirPods-Win-Client-Setup-*.exe`**: Standard Windows installer with Start Menu & Desktop shortcuts.
-- **`AirPods-Win-Client-Portable-*.exe`**: Single-file portable executable.
+Download the latest release from [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) — tiny single-binary builds ready out of the box:
+- **`PodMate-Setup-*.exe`**: Standard Windows NSIS installer (~2 MB).
+- **`PodMate-Portable-*.exe`**: Single-file portable executable (~5 MB).
 
-### Option 3: Run from Source
-1. Install Node.js and Python dependencies:
+### Option 3: Run from Source (Rust + Node.js)
+1. Install Tauri CLI:
    ```powershell
    npm install
-   cd native
-   python -m venv .venv
-   .\.venv\Scripts\python.exe -m pip install -r requirements.txt
    ```
-2. Launch the app by double-clicking `start.bat` or running:
+2. Launch in dev mode by double-clicking `start.bat` or running:
    ```powershell
-   npm start
+   npm run dev
+   ```
+3. Build optimized Windows installer & Store MSIX:
+   ```powershell
+   npm run build:win
+   npm run build:msix
    ```
 
 ## Automated GitHub Release Workflow
 This repository includes `.github/workflows/release.yml`:
-1. Bump `"version"` in `package.json` (e.g., `1.0.5`).
+1. Bump version in `package.json`, `src-tauri/Cargo.toml`, and `src-tauri/tauri.conf.json` (e.g., `2.0.0`).
 2. Commit and push the matching tag:
    ```powershell
-   git tag -a v1.0.5 -m "Release v1.0.5"
+   git tag -a v2.0.0 -m "Release v2.0.0"
    git push origin main --tags
    ```
-3. GitHub Actions automatically compiles `bridge.exe` (PyInstaller), builds both `Setup-*.exe` and `Portable-*.exe` (`electron-builder`), extracts the full release notes from [CHANGELOG.md](./CHANGELOG.md), and publishes the GitHub Release.
+3. GitHub Actions automatically runs `cargo test --lib`, builds `PodMate-Setup-*.exe`, `PodMate-Portable-*.exe`, and an unsigned Microsoft Store `PodMate_*_x64.msix` artifact, extracts the release notes from [CHANGELOG.md](./CHANGELOG.md), and publishes the GitHub Release.
 
 ## Changelog
 See [CHANGELOG.md](./CHANGELOG.md) or [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) for the full release history.

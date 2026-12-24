@@ -11,7 +11,7 @@ function tr(key, vars) {
 
 function applyLanguage(pref, resolvedLang) {
   currentLang = resolvedLang || i18n.resolveLanguage(pref || 'auto');
-  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  document.documentElement.lang = i18n.toHtmlLang(currentLang);
   document.title = tr('appTitlePopup');
   document.querySelectorAll('[data-i18n]').forEach((el) => {
     el.textContent = tr(el.getAttribute('data-i18n'));
@@ -102,7 +102,7 @@ window.airpodsAPI.onPopupData((payload) => {
 });
 
 window.airpodsAPI.getSettings().then((s) => {
-  document.documentElement.setAttribute('data-theme', s && s.theme === 'light' ? 'light' : 'dark');
+  document.documentElement.setAttribute('data-theme', s && s.theme === 'dark' ? 'dark' : 'light');
   applyLanguage(s && s.language, s && s.resolvedLanguage);
 }).catch(() => {});
 

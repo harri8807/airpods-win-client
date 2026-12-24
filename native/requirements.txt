@@ -1,9 +1,0 @@
-bleak>=0.22.3
-winrt-runtime>=3.1.0
-winrt-Windows.Foundation>=3.1.0
-winrt-Windows.Foundation.Collections>=3.1.0
-winrt-Windows.Devices.Bluetooth>=3.1.0
-winrt-Windows.Devices.Enumeration>=3.1.0
-winrt-Windows.Media.Control>=3.1.0
-pycaw>=20240210
-comtypes>=1.4.8

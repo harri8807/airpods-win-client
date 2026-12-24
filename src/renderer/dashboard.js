@@ -4,10 +4,10 @@ const i18n = window.AirPodsI18n;
 let currentBtDevices = [];
 let currentAudioDevices = [];
 let currentBleState = null;
-let currentTheme = 'dark';
+let currentTheme = 'light';
 let currentLangPref = 'auto';
 let currentLang = i18n.resolveLanguage('auto');
-let currentVersion = '1.0.4';
+let currentVersion = '2.0.0';
 let currentAuthor = 'o_mesut';
 let currentAuthorUrl = 'https://x.com/o_mesut_';
 let deviceTypeOverrides = {};
@@ -30,7 +30,7 @@ function locNative(text) {
 function applyLanguage(pref, resolvedLang) {
   currentLangPref = pref || 'auto';
   currentLang = resolvedLang || i18n.resolveLanguage(currentLangPref);
-  document.documentElement.lang = currentLang === 'zh' ? 'zh-CN' : 'en';
+  document.documentElement.lang = i18n.toHtmlLang(currentLang);
   document.title = tr('appName');
 
   document.querySelectorAll('[data-i18n]').forEach((el) => {
@@ -40,13 +40,14 @@ function applyLanguage(pref, resolvedLang) {
 
   $('btnMinimize').title = tr('minimize');
   $('btnHide').title = tr('hideToTray');
-  $('btnQuickLang').textContent = currentLang === 'zh' ? '中' : 'EN';
+  $('btnQuickLang').textContent = (i18n.LANG_SHORT_BADGE && i18n.LANG_SHORT_BADGE[currentLang]) || 'EN';
   $('btnQuickLang').title = tr('switchLangTooltip');
   $('btnToggleTheme').title = currentTheme === 'light' ? tr('switchToDark') : tr('switchToLight');
 
-  $('btnLangAuto').className = `btn btn-xs ${currentLangPref === 'auto' ? 'btn-primary' : 'btn-secondary'}`;
-  $('btnLangEn').className = `btn btn-xs ${currentLangPref === 'en' ? 'btn-primary' : 'btn-secondary'}`;
-  $('btnLangZh').className = `btn btn-xs ${currentLangPref === 'zh' ? 'btn-primary' : 'btn-secondary'}`;
+  const langSelect = $('optLanguage');
+  if (langSelect) {
+    langSelect.value = currentLangPref;
+  }
 
   $('footerVersion').textContent = tr('footerText', { ver: currentVersion, author: currentAuthor });
 
@@ -431,17 +432,14 @@ function renderDetails() {
   $('detailsIdentity').innerHTML = idRows.join('');
 
   const sensorsCard = $('cardDetailsSensors');
-  const rawHexCard = $('cardDetailsRawHex');
   if (primaryBt && !isApple) {
     if (sensorsCard) sensorsCard.style.display = 'none';
-    if (rawHexCard) rawHexCard.style.display = 'none';
   } else {
     if (sensorsCard) sensorsCard.style.display = '';
-    if (rawHexCard) rawHexCard.style.display = '';
   }
 
   if (ble) {
-    const syncTime = new Date(ble.timestamp * 1000).toLocaleTimeString(currentLang === 'zh' ? 'zh-CN' : 'en-US', { hour12: false });
+    const syncTime = new Date(ble.timestamp * 1000).toLocaleTimeString(i18n.toLocaleTag(currentLang), { hour12: false });
     $('detailsBleAge').textContent = tr('valSyncAt', { time: syncTime });
     const sensorRows = [
       kvRow(tr('kvRssi'), rssiQualityBadge(ble.rssi)),
@@ -467,29 +465,11 @@ function renderDetails() {
       kvRow(tr('kvProtoBytes'), `${escapeHtml(ble.statusHex || '--')} / Lid ${escapeHtml(ble.lidHex || '--')}`, true),
     ];
     $('detailsSensors').innerHTML = sensorRows.join('');
-    const spacedHex = (ble.rawHex || '').replace(/(.{2})/g, '$1 ').trim();
-    $('detailsRawHex').textContent = spacedHex || '--';
   } else {
     $('detailsBleAge').textContent = connected ? tr('valWaitingBroadcast') : tr('valNotConnected');
     $('detailsSensors').innerHTML = connected
       ? `<div class="empty-hint">${escapeHtml(tr('emptySensorsConnected'))}</div>`
       : `<div class="empty-hint">${escapeHtml(tr('emptySensorsDisconnected'))}</div>`;
-    $('detailsRawHex').textContent = connected ? tr('emptyHexConnected') : tr('emptyHexDisconnected');
-  }
-
-  const relatedAudio = currentAudioDevices.filter((a) => a.isAppleAudio);
-  const audioSource = relatedAudio.length ? relatedAudio : currentAudioDevices;
-  if (!audioSource.length) {
-    $('detailsAudio').innerHTML = `<div class="empty-hint">${escapeHtml(tr('emptyAudioDetails'))}</div>`;
-  } else {
-    $('detailsAudio').innerHTML = audioSource
-      .map((a) =>
-        kvRow(
-          a.isDefault ? tr('audioRoleDefault') : (a.name.toLowerCase().includes('hands-free') ? tr('audioRoleHfp') : tr('audioRoleStereo')),
-          `${escapeHtml(a.name)}<div style="font-size:10.5px;color:var(--text-tertiary);font-family:Consolas,monospace;margin-top:2px;">${escapeHtml(a.id)}</div>`
-        )
-      )
-      .join('');
   }
 }
 
@@ -679,18 +659,21 @@ function renderUpdateInfo(info) {
   banner.classList.add('show');
 }
 
-async function loadSettings() {
-  const s = await window.airpodsAPI.getSettings();
+function applySettingsPayload(s) {
+  if (!s) return;
   $('optInEar').checked = Boolean(s.inEarDetection);
   $('optPopup').checked = Boolean(s.showPopupOnLidOpen);
   $('optAutoAudio').checked = Boolean(s.autoSwitchAudio);
   $('optStartup').checked = Boolean(s.launchAtStartup);
   $('optAutoUpdate').checked = s.autoCheckUpdate !== false;
 
-  currentVersion = s.appVersion || '1.0.4';
-  currentAuthor = s.author || 'o_mesut';
-  currentAuthorUrl = s.authorUrl || 'https://x.com/o_mesut_';
-  deviceTypeOverrides = (s.deviceTypeOverrides && typeof s.deviceTypeOverrides === 'object') ? s.deviceTypeOverrides : {};
+  if (s.appVersion) currentVersion = s.appVersion;
+  if (s.author) currentAuthor = s.author;
+  if (s.authorUrl) currentAuthorUrl = s.authorUrl;
+  if (s.deviceTypeOverrides && typeof s.deviceTypeOverrides === 'object') {
+    deviceTypeOverrides = s.deviceTypeOverrides;
+  }
+
   $('appVersionBadge').textContent = `v${currentVersion}`;
   $('aboutVersion').textContent = `v${currentVersion}`;
   const aboutAuthorEl = $('aboutAuthor');
@@ -698,7 +681,7 @@ async function loadSettings() {
   aboutAuthorEl.setAttribute('href', currentAuthorUrl);
   aboutAuthorEl.setAttribute('title', currentAuthorUrl);
 
-  applyTheme(s.theme || 'dark');
+  applyTheme(s.theme || 'light');
   applyLanguage(s.language || 'auto', s.resolvedLanguage);
 
   if (s.isStoreBuild) {
@@ -711,6 +694,11 @@ async function loadSettings() {
   } else if (s.latestUpdate) {
     renderUpdateInfo(s.latestUpdate);
   }
+}
+
+async function loadSettings() {
+  const s = await window.airpodsAPI.getSettings();
+  applySettingsPayload(s);
 }
 
 function switchTab(tab) {
@@ -738,27 +726,19 @@ function bindEvents() {
     await refreshAll();
     showToast(tr('toastRefreshedDetails'));
   });
-  $('btnCopyHex').addEventListener('click', async () => {
-    const hex = currentBleState && currentBleState.rawHex ? currentBleState.rawHex : '';
-    if (!hex) {
-      showToast(tr('toastNoHex'));
-      return;
-    }
-    try {
-      await navigator.clipboard.writeText(hex);
-      showToast(tr('toastHexCopied'));
-    } catch {
-      showToast(tr('toastCopyFail'));
-    }
-  });
 
   $('btnQuickLang').addEventListener('click', () => {
-    const next = currentLang === 'zh' ? 'en' : 'zh';
+    const list = i18n.SUPPORTED_LANGS || ['en', 'zh', 'zh-TW', 'ja', 'ko', 'de'];
+    const idx = list.indexOf(currentLang);
+    const next = list[(idx + 1) % list.length];
     setLanguagePreference(next);
   });
-  $('btnLangAuto').addEventListener('click', () => setLanguagePreference('auto'));
-  $('btnLangEn').addEventListener('click', () => setLanguagePreference('en'));
-  $('btnLangZh').addEventListener('click', () => setLanguagePreference('zh'));
+  const langSelect = $('optLanguage');
+  if (langSelect) {
+    langSelect.addEventListener('change', (e) => {
+      setLanguagePreference(e.target.value);
+    });
+  }
 
   $('btnToggleTheme').addEventListener('click', () => {
     const next = currentTheme === 'light' ? 'dark' : 'light';
@@ -915,20 +895,17 @@ function bindEvents() {
   });
 
   window.airpodsAPI.onSettingsChanged((s) => {
-    $('optInEar').checked = Boolean(s.inEarDetection);
-    $('optPopup').checked = Boolean(s.showPopupOnLidOpen);
-    $('optAutoAudio').checked = Boolean(s.autoSwitchAudio);
-    $('optStartup').checked = Boolean(s.launchAtStartup);
-    $('optAutoUpdate').checked = s.autoCheckUpdate !== false;
-    if (s.theme) applyTheme(s.theme);
-    if (s.language || s.resolvedLanguage) {
-      applyLanguage(s.language || currentLangPref, s.resolvedLanguage);
-    }
+    applySettingsPayload(s);
   });
 }
 
 (async function init() {
   bindEvents();
-  await loadSettings();
+  try {
+    await loadSettings();
+  } catch (err) {
+    console.warn('[PodMate] initial loadSettings failed, retrying...', err);
+    setTimeout(() => { loadSettings().catch(() => {}); }, 350);
+  }
   await refreshAll();
 })();

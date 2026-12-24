@@ -1,52 +1,38 @@
-# Microsoft Store MSIX 打包与上架指南（PodMate for Windows）
+# Microsoft Store MSIX 打包与上架指南（PodMate for Windows · Tauri 2 + Rust）
 
-为了避免在 Microsoft Store 审核中触发 Apple 的 **AirPods** 商标冲突，MSIX 打包配置与默认界面品牌名已统一使用 **PodMate for Windows**（应用内中英文统一显示为 **PodMate**），同时保留原有的 NSIS / Portable 安装包配置以兼容旧版 GitHub Releases 更新。
+为了避免在 Microsoft Store 审核中触发 Apple 的 **AirPods** 商标冲突，MSIX 清单与界面品牌名统一使用 **PodMate for Windows**（应用内中英文统一显示为 **PodMate**）。`v2.0.0` 起已全面迁移至 **Tauri 2 + 纯 Rust 原生引擎**，MSIX 商店包体由原 Electron 版 131.6 MB 压缩至约 **2.5 MB**。
 
 ## 1. 商标避坑与商店合规项
 
 | 检查项 | 当前配置 | 说明 |
 | :--- | :--- | :--- |
-| 应用展示名 (`DisplayName`) | `PodMate for Windows`（应用内中英文统一：`PodMate`） | 避开 `AirPods` 商标 |
-| 包标识 (`Identity Name`) | 通过环境变量 `MSIX_IDENTITY_NAME` 注入（默认 `omesut.PodMateforWindows`） | 与 Partner Center 分配值保持一致 |
-| 发布者显示名 (`PublisherDisplayName`) | 通过环境变量 `MSIX_PUBLISHER_DISPLAY_NAME` 注入（默认 `o_mesut`） | 与 Partner Center 发布者一致 |
-| 可执行文件名 | `app\PodMate.exe` | 由 `productName: "PodMate"` 自动生成 |
-| 应用描述 (`Description`) | `Wireless Bluetooth earbuds companion for Windows...` | 仅描述通用无线蓝牙耳机功能，不含 `AirPods` |
-| 应用内自更新 | Store/MSIX 环境下自动禁用 | 符合 Microsoft Store 政策 10.2.5（禁止商店应用自行下载执行 `.exe` 更新） |
-| 权限声明 | `runFullTrust` | 支持 `bridge.exe` 调用 Windows 蓝牙 / BLE / CoreAudio |
+| 应用展示名 (`DisplayName`) | `PodMate for Windows`（应用内统一：`PodMate`） | 避开 `AirPods` 商标 |
+| 包标识 (`Identity Name`) | `omesut.PodMateforWindows`（支持参数/环境变量覆盖） | 与 Partner Center 分配值一致，支持老用户无感平滑升级 |
+| 发布者 (`Publisher`) | `CN=C72DA69F-7A32-466C-91B1-41402EC38FEF` | 与 Partner Center 发布者一致 |
+| 可执行文件名 | `podmate.exe` | 纯 Rust + Tauri 2 单文件原生可执行程序 |
+| 应用内自更新 | MSIX 环境下自动禁用（`is_msix_package()` 检测） | 符合 Microsoft Store 政策 10.2.5 |
+| 开机自启 | WinRT `StartupTask` (`PodMateStartup`) | 商店版合规开机自启，同步到系统「任务管理器 → 启动应用」 |
+| 权限声明 | `internetClient` + `runFullTrust` + `bluetooth` | 支持原生 WinRT 蓝牙 / BLE / CoreAudio 调用 |
 
-> **商店提审提示**：在 Microsoft Partner Center 填写商店详情页描述时，如需说明兼容设备，可使用「兼容支持 Apple 蓝牙协议的无线耳机（如兼容 AirPods 系列）」这类合规的兼容声明，切勿将 `AirPods` 作为应用名称或副标题的主体。
+## 2. 打包上传 Microsoft Store 的 MSIX
 
-## 2. 生成 MSIX 视觉素材
-
-如果更新了 `build/icon.ico`，可重新生成 `build/appx/` 下的商店磁贴与图标：
+确保已安装 **Rust 工具链** 与 **Windows 10/11 SDK**（含 `makeappx.exe`）：
 
 ```powershell
-npm run assets:msix
-```
+# 一键编译 Release podmate.exe 并打包无签名商店提交版 MSIX：
+.\scripts\build-msix.ps1 -RebuildApp
 
-## 3. 打包上传 Microsoft Store 的 MSIX
-
-### 3.1 从 Partner Center 获取应用标识
-
-登录 [Microsoft Partner Center](https://partner.microsoft.com/)，进入你的应用 -> **产品管理 -> 产品标识（Product Identity）**，记录以下 3 个字段：
-- `Package/Identity/Name`
-- `Package/Identity/Publisher`（格式如 `CN=XXXXXXXX-XXXX-XXXX-XXXX-XXXXXXXXXXXX`）
-- `Package/Properties/PublisherDisplayName`
-
-### 3.2 执行 MSIX 打包
-
-确保 `native/dist/bridge.exe` 已存在（如需重编请先运行 PyInstaller），然后在 PowerShell 中设置环境变量并打包：
-
-```powershell
-$env:CSC_IDENTITY_AUTO_DISCOVERY = "false"
-$env:MSIX_IDENTITY_NAME = "你的PartnerCenter_IdentityName"
-$env:MSIX_PUBLISHER = "CN=你的PartnerCenter_Publisher_GUID"
-$env:MSIX_PUBLISHER_DISPLAY_NAME = "你的发布者名称"
-
+# 或使用 npm 脚本（如已执行过 npm run build:win）：
 npm run build:msix
 ```
 
-构建产物位于：
-`dist/msix/PodMate-<version>-x64.msix`
+如需本地安装测试或 WACK 认证验证，可附加 `-SelfSign` 生成自签名开发证书并签名：
 
-> **说明**：提交到 Microsoft Store 的 `.msix` **不需要本地代码签名证书**，Partner Center 会在认证流程中使用微软官方证书自动签名。
+```powershell
+.\scripts\build-msix.ps1 -SelfSign
+```
+
+构建产物位于：
+`dist-store/PodMate_<version>_x64.msix`（约 **2.5 MB**）
+
+> **说明**：提交到 Microsoft Partner Center 的 `.msix` **不需要本地商业代码签名证书**，微软商店会在认证流程中使用官方证书自动签名。

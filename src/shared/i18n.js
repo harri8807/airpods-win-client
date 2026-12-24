@@ -5,11 +5,57 @@
     root.AirPodsI18n = factory();
   }
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
+  const SUPPORTED_LANGS = ['en', 'zh', 'zh-TW', 'ja', 'ko', 'de'];
+
+  const LANG_SHORT_BADGE = {
+    en: 'EN',
+    zh: '简',
+    'zh-TW': '繁',
+    ja: '日',
+    ko: '한',
+    de: 'DE',
+  };
+
   function resolveLanguage(pref, systemLocale) {
-    if (pref === 'zh') return 'zh';
-    if (pref === 'en') return 'en';
-    const loc = String(systemLocale || (typeof navigator !== 'undefined' ? navigator.language : '') || '').toLowerCase();
-    return loc.startsWith('zh') ? 'zh' : 'en';
+    if (pref && SUPPORTED_LANGS.includes(pref)) return pref;
+    const loc = String(
+      systemLocale || (typeof navigator !== 'undefined' ? navigator.language : '') || ''
+    ).toLowerCase();
+    if (
+      loc.startsWith('zh-tw') ||
+      loc.startsWith('zh-hk') ||
+      loc.startsWith('zh-mo') ||
+      loc.includes('hant')
+    ) {
+      return 'zh-TW';
+    }
+    if (loc.startsWith('zh')) return 'zh';
+    if (loc.startsWith('ja')) return 'ja';
+    if (loc.startsWith('ko')) return 'ko';
+    if (loc.startsWith('de')) return 'de';
+    return 'en';
+  }
+
+  function toHtmlLang(lang) {
+    switch (lang) {
+      case 'zh': return 'zh-CN';
+      case 'zh-TW': return 'zh-TW';
+      case 'ja': return 'ja';
+      case 'ko': return 'ko';
+      case 'de': return 'de';
+      default: return 'en';
+    }
+  }
+
+  function toLocaleTag(lang) {
+    switch (lang) {
+      case 'zh': return 'zh-CN';
+      case 'zh-TW': return 'zh-TW';
+      case 'ja': return 'ja-JP';
+      case 'ko': return 'ko-KR';
+      case 'de': return 'de-DE';
+      default: return 'en-US';
+    }
   }
 
   const DICT = {
@@ -22,13 +68,11 @@
       close: 'Close',
       switchToLight: 'Switch to Light Mode',
       switchToDark: 'Switch to Dark Mode',
-      switchLangTooltip: 'Switch Language (EN / 中文)',
+      switchLangTooltip: 'Switch Display Language',
 
-      // Tabs
       tabControl: 'Control Center',
       tabDetails: 'Device Details',
 
-      // Update Banner
       updateFoundTitle: 'New Version v{ver} Available',
       updateFoundSubAsset: 'Installer: {name} (click to download & install)',
       updateFoundSubFallback: 'Click to update online or open GitHub Releases',
@@ -37,7 +81,6 @@
       btnUpdating: 'Updating…',
       btnDownloading: 'Downloading {pct}%',
 
-      // Hero
       heroNotConnectedTitle: 'AirPods Not Connected',
       heroNotConnectedSub: 'Click "Pair AirPods" below to get started',
       heroConnectedWaitingSub: 'Connected · Waiting for battery broadcast',
@@ -71,7 +114,6 @@
       btnConnectName: 'Connect {name}',
       btnPreviewPopup: 'Preview Popup',
 
-      // Paired BT card
       cardPairedBt: 'Paired Bluetooth Devices',
       btnPairNew: '+ Pair New',
       btnRefresh: 'Refresh',
@@ -85,7 +127,6 @@
       btnForgetTooltip: 'Remove pairing from Windows Bluetooth',
       confirmForget: 'Forget and remove "{name}" from Windows Bluetooth?\nYou will need to pair it again to reconnect.',
 
-      // Audio Output card
       cardAudioOutput: 'Audio Output Devices (Click to Switch)',
       loadingAudio: 'Loading audio devices…',
       emptyAudio: 'No active audio output devices detected',
@@ -95,7 +136,6 @@
       volumeMuted: 'Muted',
       volumeMuteTooltip: 'Click to Mute / Unmute',
 
-      // Settings card
       cardSettings: 'Smart Experience & Preferences',
       setInEarTitle: 'In-Ear Detection (Auto Pause / Resume)',
       setInEarDesc: 'Pause media when both earbuds are removed, resume when worn',
@@ -108,16 +148,13 @@
       themeDark: 'Dark',
       themeLight: 'Light',
       setLangTitle: 'Display Language',
-      setLangDesc: 'Follow system language by default (non-Chinese defaults to English)',
-      langAuto: 'Auto',
-      langEn: 'EN',
-      langZh: '中文',
+      setLangDesc: 'Follow Windows system language by default',
+      langAuto: 'Auto (System)',
       setStartupTitle: 'Launch at Windows Startup',
       setStartupDesc: 'Start silently in the system tray when Windows boots',
       setAutoUpdateTitle: 'Check Updates on Startup',
       setAutoUpdateDesc: 'Automatically check GitHub Releases for new versions',
 
-      // About card
       cardAbout: 'About',
       btnCheckUpdate: 'Check Updates',
       btnChecking: 'Checking…',
@@ -125,12 +162,8 @@
       labelVersion: 'Current Version',
       footerText: 'PodMate · v{ver} · Author: {author}',
 
-      // Details Tab
       detailsIdentityTitle: 'Device Identity & Hardware',
       detailsSensorsTitle: 'Live BLE Battery & Sensors',
-      detailsAudioTitle: 'Associated Audio Endpoints',
-      detailsRawHexTitle: 'Raw Apple BLE Frame (0x004C)',
-      btnCopyHex: 'Copy Hex',
       kvDeviceName: 'Device Name',
       kvModel: 'Detected Model',
       kvModelId: 'Hardware Model ID',
@@ -170,14 +203,7 @@
       valWaitingBroadcast: 'Waiting',
       emptySensorsConnected: 'Connected, waiting for live BLE battery broadcast…',
       emptySensorsDisconnected: 'Device disconnected — live refresh paused (resumes upon connection)',
-      emptyHexConnected: 'No BLE frame received yet (open lid or wear earbuds)',
-      emptyHexDisconnected: 'Device disconnected — BLE frame capture paused',
-      emptyAudioDetails: 'No active audio endpoints detected',
-      audioRoleDefault: '★ Default Output',
-      audioRoleHfp: 'HFP Hands-Free',
-      audioRoleStereo: 'Audio Output',
 
-      // Popup
       popupPreviewBadge: 'Preview',
       popupBtnPair: 'Pair AirPods',
       popupBtnDisconnect: 'Connected · Disconnect',
@@ -187,7 +213,6 @@
       popupBtnRetry: 'Retry',
       popupBtnControlCenter: 'Control Center',
 
-      // Wizard
       wizTitle: 'First-Time Pairing Wizard',
       wizStep1Title: 'Put AirPods into Pairing Mode',
       wizStep1Desc: 'Make sure Windows Bluetooth is enabled, then follow the steps below until the status light flashes white:',
@@ -214,7 +239,6 @@
       wizStep3Desc: '"{name}" is now paired! It will auto-connect and you can manage battery & audio from the Control Center or Tray.',
       wizBtnFinish: 'Back to Control Center',
 
-      // Toasts
       toastDisconnecting: 'Disconnecting {name}…',
       toastConnecting: 'Connecting {name}…',
       toastDisconnected: 'Disconnected {name}',
@@ -237,35 +261,13 @@
       toastThemeLight: 'Switched to Light Mode',
       toastThemeDark: 'Switched to Dark Mode',
       toastLangChanged: 'Language updated',
-      toastNoHex: 'No BLE frame available to copy',
-      toastHexCopied: 'Raw BLE Hex frame copied',
-      toastCopyFail: 'Copy failed',
       toastUpToDate: 'You are on the latest version',
       toastUpdateFound: 'New version v{ver} found!',
       toastCheckFail: 'Update check failed: {err}',
       toastUpdateDone: 'Update ready',
       toastUpdateFail: 'Online update failed: {err}',
-
-      // Tray Menu
-      trayTooltipDefault: 'PodMate - Click to open Control Center',
-      trayConnectedPrefix: '● Connected',
-      trayDisconnectedPrefix: '○ Disconnected',
-      trayClickDisconnect: 'Click to disconnect',
-      trayClickConnect: 'Click to connect',
-      trayNoPaired: 'No paired AirPods (open Pairing Wizard below)',
-      trayAudioMenu: 'Switch Audio Output',
-      trayNoAudio: 'No audio output devices',
-      trayOpenDashboard: 'Open Control Center',
-      trayOpenWizard: 'First-Time Pairing Wizard',
-      trayPreviewPopup: 'Preview Open-Case Popup',
-      trayInEar: 'In-Ear Detection (Auto Pause)',
-      trayAutoPopup: 'Open-Case Auto Popup',
-      trayQuit: 'Quit PodMate',
-      trayBattSummary: '{model} · L {l} R {r}{c}',
-      trayBattL: 'L {v}%',
-      trayBattR: 'R {v}%',
-      trayBattC: 'Case {v}%',
     },
+
     zh: {
       appName: 'PodMate',
       appTitlePopup: 'PodMate 弹窗',
@@ -275,13 +277,11 @@
       close: '关闭',
       switchToLight: '切换到浅色模式',
       switchToDark: '切换到深色模式',
-      switchLangTooltip: '切换语言（中文 / EN）',
+      switchLangTooltip: '切换显示语言',
 
-      // Tabs
       tabControl: '控制中心',
       tabDetails: '设备详情',
 
-      // Update Banner
       updateFoundTitle: '发现新版本 v{ver}',
       updateFoundSubAsset: '安装包：{name}（点击自动下载更新）',
       updateFoundSubFallback: '点击即可在线拉取更新或前往 GitHub 下载',
@@ -290,7 +290,6 @@
       btnUpdating: '更新中…',
       btnDownloading: '下载中 {pct}%',
 
-      // Hero
       heroNotConnectedTitle: '未连接 AirPods',
       heroNotConnectedSub: '点击下方“首次配对 AirPods”开始连接',
       heroConnectedWaitingSub: '已连接 · 等待电量广播同步',
@@ -324,7 +323,6 @@
       btnConnectName: '一键连接 {name}',
       btnPreviewPopup: '预览弹窗',
 
-      // Paired BT card
       cardPairedBt: '已配对蓝牙设备',
       btnPairNew: '+ 配对新耳机',
       btnRefresh: '刷新',
@@ -338,7 +336,6 @@
       btnForgetTooltip: '从 Windows 蓝牙中取消配对',
       confirmForget: '确定要忘记并删除「{name}」的蓝牙配对吗？\n删除后需要重新进入配对模式才能连接。',
 
-      // Audio Output card
       cardAudioOutput: '音频输出设备（点击一键切换）',
       loadingAudio: '正在加载音频设备…',
       emptyAudio: '未检测到可用音频输出设备',
@@ -348,7 +345,6 @@
       volumeMuted: '已静音',
       volumeMuteTooltip: '点击静音 / 取消静音',
 
-      // Settings card
       cardSettings: '智能体验设置',
       setInEarTitle: '入耳检测（自动暂停 / 恢复）',
       setInEarDesc: '摘下双耳自动暂停播放，重新佩戴后继续',
@@ -361,16 +357,13 @@
       themeDark: '深色',
       themeLight: '浅色',
       setLangTitle: '显示语言',
-      setLangDesc: '默认跟随系统语言（非中文系统默认显示英语）',
-      langAuto: '自动',
-      langEn: 'EN',
-      langZh: '中文',
+      setLangDesc: '默认跟随 Windows 系统语言自动切换',
+      langAuto: '自动（跟随系统）',
       setStartupTitle: '开机自动启动',
       setStartupDesc: '随 Windows 启动并在托盘静默运行',
       setAutoUpdateTitle: '启动时自动检查更新',
       setAutoUpdateDesc: '自动检测 GitHub Releases 新版本',
 
-      // About card
       cardAbout: '关于',
       btnCheckUpdate: '检查更新',
       btnChecking: '检查中…',
@@ -378,12 +371,8 @@
       labelVersion: '当前版本',
       footerText: 'PodMate · v{ver} · 作者：{author}',
 
-      // Details Tab
       detailsIdentityTitle: '设备身份与硬件信息',
       detailsSensorsTitle: '实时 BLE 电量与传感器状态',
-      detailsAudioTitle: '关联音频通道与系统端点',
-      detailsRawHexTitle: '原始 Apple BLE 广播帧（0x004C）',
-      btnCopyHex: '复制 Hex',
       kvDeviceName: '设备名称',
       kvModel: '识别型号',
       kvModelId: '硬件型号 ID',
@@ -423,14 +412,7 @@
       valWaitingBroadcast: '等待广播',
       emptySensorsConnected: '已连接，正在等待实时 BLE 电量广播…',
       emptySensorsDisconnected: '当前设备未连接，已暂停刷新状态（连接后自动恢复）',
-      emptyHexConnected: '暂未收到 BLE 广播帧（打开耳机盒盖或佩戴耳机即可捕获）',
-      emptyHexDisconnected: '设备未连接，未采集 BLE 广播帧',
-      emptyAudioDetails: '未检测到可用音频通道',
-      audioRoleDefault: '★ 默认输出通道',
-      audioRoleHfp: 'HFP 通话通道',
-      audioRoleStereo: '音频输出通道',
 
-      // Popup
       popupPreviewBadge: '预览',
       popupBtnPair: '前往配对',
       popupBtnDisconnect: '已连接 · 断开',
@@ -440,7 +422,6 @@
       popupBtnRetry: '重试',
       popupBtnControlCenter: '控制中心',
 
-      // Wizard
       wizTitle: '首次配对向导',
       wizStep1Title: '让 AirPods 进入配对模式',
       wizStep1Desc: '请先确保 Windows 电脑蓝牙已开启，然后按以下方式让耳机指示灯呈白色闪烁：',
@@ -467,7 +448,6 @@
       wizStep3Desc: '“{name}”已配对成功！现在可以在控制中心或系统托盘中一键连接，开盖也会自动弹出电量卡片。',
       wizBtnFinish: '返回控制中心',
 
-      // Toasts
       toastDisconnecting: '正在断开 {name}…',
       toastConnecting: '正在连接 {name}…',
       toastDisconnected: '已断开 {name}',
@@ -490,33 +470,847 @@
       toastThemeLight: '已切换至浅色主题',
       toastThemeDark: '已切换至深色主题',
       toastLangChanged: '语言已切换',
-      toastNoHex: '暂无可复制的 BLE 广播帧',
-      toastHexCopied: '已复制原始 BLE Hex 帧',
-      toastCopyFail: '复制失败',
       toastUpToDate: '当前已是最新版本',
       toastUpdateFound: '发现新版本 v{ver}！',
       toastCheckFail: '检查更新失败：{err}',
       toastUpdateDone: '更新完成',
       toastUpdateFail: '在线更新失败：{err}',
+    },
 
-      // Tray Menu
-      trayTooltipDefault: 'PodMate - 点击打开控制中心',
-      trayConnectedPrefix: '● 已连接',
-      trayDisconnectedPrefix: '○ 未连接',
-      trayClickDisconnect: '点击断开',
-      trayClickConnect: '点击连接',
-      trayNoPaired: '尚未配对 AirPods（点击下方配对向导）',
-      trayAudioMenu: '切换音频输出',
-      trayNoAudio: '未检测到音频输出设备',
-      trayOpenDashboard: '打开控制中心',
-      trayOpenWizard: '首次配对向导',
-      trayPreviewPopup: '预览开盖弹窗',
-      trayInEar: '入耳检测（摘下自动暂停）',
-      trayAutoPopup: '开盖自动弹窗',
-      trayQuit: '退出 PodMate',
-      trayBattL: '左 {v}%',
-      trayBattR: '右 {v}%',
-      trayBattC: '盒 {v}%',
+    'zh-TW': {
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate 彈窗',
+      appTitleWizard: '首次配對精靈',
+      minimize: '最小化',
+      hideToTray: '隱藏至系統匣',
+      close: '關閉',
+      switchToLight: '切換至淺色模式',
+      switchToDark: '切換至深色模式',
+      switchLangTooltip: '切換顯示語言',
+
+      tabControl: '控制中心',
+      tabDetails: '裝置詳情',
+
+      updateFoundTitle: '發現新版本 v{ver}',
+      updateFoundSubAsset: '安裝檔：{name}（點擊自動下載更新）',
+      updateFoundSubFallback: '點擊即可線上更新或前往 GitHub 下載',
+      btnUpdateNow: '線上更新',
+      btnBrowserDownload: '瀏覽器下載',
+      btnUpdating: '更新中…',
+      btnDownloading: '下載中 {pct}%',
+
+      heroNotConnectedTitle: '未連線 AirPods',
+      heroNotConnectedSub: '點擊下方「首次配對 AirPods」開始連線',
+      heroConnectedWaitingSub: '已連線 · 等待電量廣播同步',
+      heroDisconnectedSub: '裝置未連線 · 點擊下方按鈕一鍵連線',
+      heroSpeakerConnectedSub: '藍牙喇叭 · 已連線',
+      heroSpeakerDisconnectedSub: '藍牙喇叭 · 未連線',
+      heroHeadphonesConnectedSub: '藍牙耳機 · 已連線',
+      heroHeadphonesDisconnectedSub: '藍牙耳機 · 未連線',
+      heroGenericConnectedSub: '藍牙音訊裝置 · 已連線',
+      heroGenericDisconnectedSub: '藍牙音訊裝置 · 未連線',
+      deviceBatteryLabel: '裝置電量',
+      genericAudioNote: '標準藍牙音訊通道',
+      btnSwitchToSpeaker: '切換為喇叭圖示',
+      btnSwitchToHeadphones: '切換為耳機圖示',
+      kvDeviceType: '裝置類型',
+      kvBattery: '系統回報電量',
+      valTypeSpeaker: '藍牙喇叭',
+      valTypeHeadphones: '藍牙耳機',
+      valTypeGeneric: '藍牙音訊裝置',
+      heroLidOpenSub: '{prefix}已偵測開蓋 · 訊號 {rssi} dBm',
+      heroLiveSyncSub: '{prefix}即時電量同步 · 訊號 {rssi} dBm',
+      pillConnected: '已連線',
+      pillDisconnected: '未連線',
+      pillUnpaired: '未配對',
+      leftPod: '左耳',
+      rightPod: '右耳',
+      chargingCase: '充電盒',
+      inEarBadge: '配戴中',
+      btnFirstPair: '首次配對 AirPods',
+      btnDisconnectName: '中斷連線 {name}',
+      btnConnectName: '一鍵連線 {name}',
+      btnPreviewPopup: '預覽彈窗',
+
+      cardPairedBt: '已配對藍牙裝置',
+      btnPairNew: '+ 配對新耳機',
+      btnRefresh: '重新整理',
+      scanningPaired: '正在掃描已配對裝置…',
+      emptyPaired: '尚未發現已配對藍牙裝置，點擊右上角「+ 配對新耳機」開始配對',
+      subConnected: '已連線',
+      subPairedDisconnected: '已配對 · 未連線',
+      btnDisconnect: '中斷',
+      btnConnect: '連線',
+      btnForget: '忘記',
+      btnForgetTooltip: '從 Windows 藍牙取消配對',
+      confirmForget: '確定要忘記並移除「{name}」的藍牙配對嗎？\n移除後需要重新進入配對模式才能連線。',
+
+      cardAudioOutput: '音訊輸出裝置（點擊一鍵切換）',
+      loadingAudio: '正在載入音訊裝置…',
+      emptyAudio: '未偵測到可用音訊輸出裝置',
+      audioDefault: '目前預設輸出',
+      audioClickSet: '點擊設為預設輸出',
+      volumeLabel: '音量',
+      volumeMuted: '已靜音',
+      volumeMuteTooltip: '點擊靜音 / 取消靜音',
+
+      cardSettings: '智慧體驗設定',
+      setInEarTitle: '入耳偵測（自動暫停 / 恢復）',
+      setInEarDesc: '取下雙耳自動暫停播放，重新戴上後繼續',
+      setPopupTitle: '開蓋自動彈窗',
+      setPopupDesc: '偵測到耳機開蓋時在右下角彈出電量卡片',
+      setAutoAudioTitle: '連線後自動切換音訊輸出',
+      setAutoAudioDesc: '一鍵連線 AirPods 後自動設為預設播放裝置',
+      setThemeTitle: '介面外觀主題',
+      setThemeDesc: '支援深色與淺色毛玻璃，同步套用至彈窗與精靈',
+      themeDark: '深色',
+      themeLight: '淺色',
+      setLangTitle: '顯示語言',
+      setLangDesc: '預設跟隨 Windows 系統語言自動切換',
+      langAuto: '自動（跟隨系統）',
+      setStartupTitle: '開機自動啟動',
+      setStartupDesc: '隨 Windows 啟動並在系統匣靜默執行',
+      setAutoUpdateTitle: '啟動時自動檢查更新',
+      setAutoUpdateDesc: '自動偵測 GitHub Releases 新版本',
+
+      cardAbout: '關於',
+      btnCheckUpdate: '檢查更新',
+      btnChecking: '檢查中…',
+      labelAuthor: '作者',
+      labelVersion: '目前版本',
+      footerText: 'PodMate · v{ver} · 作者：{author}',
+
+      detailsIdentityTitle: '裝置身分與硬體資訊',
+      detailsSensorsTitle: '即時 BLE 電量與感測器狀態',
+      kvDeviceName: '裝置名稱',
+      kvModel: '辨識型號',
+      kvModelId: '硬體型號 ID',
+      kvConnStatus: '連線狀態',
+      kvClassicMac: '經典藍牙 MAC',
+      kvBleRpa: 'BLE 廣播位址 (RPA)',
+      kvVendor: '廠商識別碼',
+      kvCod: '藍牙裝置類別 (CoD)',
+      kvSystemId: '系統裝置 ID',
+      kvRssi: '訊號強度 (RSSI)',
+      kvLeftStatus: '左耳狀態',
+      kvRightStatus: '右耳狀態',
+      kvCaseStatus: '充電盒狀態',
+      kvLidStatus: '盒蓋狀態',
+      kvBroadcastSide: '目前主廣播耳',
+      kvProtoBytes: '協定狀態位元組',
+      valNotConnected: '未連線',
+      valWaitingBle: '等待 BLE 廣播辨識',
+      valClassicConnected: '經典藍牙已連線',
+      valNoSignal: '無訊號',
+      valRssiExcellent: '{rssi} dBm · 極佳',
+      valRssiGood: '{rssi} dBm · 良好',
+      valRssiWeak: '{rssi} dBm · 較弱',
+      valUnreported: '未回報 / 休眠',
+      valCharging: '⚡ 充電中',
+      valInEar: '入耳配戴',
+      valNotInEar: '未配戴',
+      valCached: '取出前快取',
+      valRealtime: '即時',
+      valNoCase: '無充電盒',
+      valCaseNeedInCase: '將耳機放回充電盒或開蓋即可讀取',
+      valOutOfCase: '耳機已取出（未在盒內）',
+      valLidOpen: '已開啟',
+      valLidClosed: '已蓋上',
+      valLidCount: '計數 #{n}',
+      valSyncAt: '同步於 {time}',
+      valWaitingBroadcast: '等待廣播',
+      emptySensorsConnected: '已連線，正在等待即時 BLE 電量廣播…',
+      emptySensorsDisconnected: '目前裝置未連線，已暫停重新整理（連線後自動恢復）',
+
+      popupPreviewBadge: '預覽',
+      popupBtnPair: '前往配對',
+      popupBtnDisconnect: '已連線 · 中斷',
+      popupBtnConnect: '一鍵連線',
+      popupBtnConnecting: '正在連線…',
+      popupBtnDisconnecting: '正在中斷…',
+      popupBtnRetry: '重試',
+      popupBtnControlCenter: '控制中心',
+
+      wizTitle: '首次配對精靈',
+      wizStep1Title: '讓 AirPods 進入配對模式',
+      wizStep1Desc: '請先確認 Windows 電腦藍牙已開啟，並依下列步驟讓指示燈閃爍白燈：',
+      wizLedHint: '等待充電盒指示燈呈白色閃爍',
+      wizTipAirPods: '• <b>AirPods / AirPods Pro</b>：打開盒蓋，長按充電盒背面按鈕約 3 秒。',
+      wizTipAirPods4: '• <b>AirPods 4（無實體鍵）</b>：打開盒蓋，輕點兩下充電盒正面指示燈下方。',
+      wizTipAirPodsMax: '• <b>AirPods Max</b>：長按機身頂部噪音控制按鈕約 3 秒。',
+      wizBtnStartScan: '白燈已閃爍，開始搜尋',
+      wizStep2Title: '正在搜尋附近藍牙耳機',
+      wizScanningDesc: '正在掃描附近未配對的藍牙裝置（約 10 秒，請保持白燈閃爍）…',
+      wizBtnScanning: '掃描中…',
+      wizBtnRescan: '重新掃描',
+      wizBtnBack: '返回引導',
+      wizNoDevicesDesc: '尚未發現未配對的藍牙裝置，請確認耳機白燈閃爍且電腦藍牙已開啟。',
+      wizNoDevicesHint: '找不到可配對裝置，點擊下方「重新掃描」再試一次',
+      wizFoundDesc: '已發現 {n} 個附近藍牙裝置，點擊右側按鈕一鍵配對：',
+      wizAppleTag: '偵測到 Apple 藍牙耳機',
+      wizBtTag: '附近藍牙裝置',
+      wizBtnPairNow: '立即配對',
+      wizBtnPairing: '配對中…',
+      wizBtnRetryPair: '重試配對',
+      wizScanFailDesc: '掃描失敗，請確認電腦具備藍牙模組並已開啟。',
+      wizStep3Title: '配對成功！',
+      wizStep3Desc: '「{name}」已配對成功！現在可在控制中心或系統匣一鍵連線，開蓋也會自動彈出電量卡片。',
+      wizBtnFinish: '返回控制中心',
+
+      toastDisconnecting: '正在中斷 {name}…',
+      toastConnecting: '正在連線 {name}…',
+      toastDisconnected: '已中斷 {name}',
+      toastConnected: '已連線 {name}',
+      toastActionFailed: '操作失敗：{err}',
+      toastForgetting: '正在忘記 {name}…',
+      toastForgotten: '已忘記裝置：{name}',
+      toastForgetFailed: '忘記失敗：{err}',
+      toastAudioSwitched: '已切換音訊輸出：{name}',
+      toastAudioSwitchFail: '切換失敗：{err}',
+      toastRefreshingBt: '正在重新整理藍牙裝置…',
+      toastRefreshedAudio: '已重新整理音訊裝置',
+      toastRefreshedDetails: '已重新整理裝置詳情',
+      toastPopupShown: '已在螢幕右下角彈出 AirPods 卡片',
+      toastPreviewFailed: '預覽失敗：{err}',
+      toastInEarOn: '已開啟入耳偵測',
+      toastInEarOff: '已關閉入耳偵測',
+      toastInEarResumed: '偵測到重新配戴，已恢復播放',
+      toastInEarPaused: '偵測到取下耳機，已自動暫停',
+      toastThemeLight: '已切換至淺色主題',
+      toastThemeDark: '已切換至深色主題',
+      toastLangChanged: '語言已切換',
+      toastUpToDate: '目前已是最新版本',
+      toastUpdateFound: '發現新版本 v{ver}！',
+      toastCheckFail: '檢查更新失敗：{err}',
+      toastUpdateDone: '更新已就緒',
+      toastUpdateFail: '線上更新失敗：{err}',
+    },
+
+    ja: {
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate ポップアップ',
+      appTitleWizard: '初回ペアリングウィザード',
+      minimize: '最小化',
+      hideToTray: 'システムトレイに隠す',
+      close: '閉じる',
+      switchToLight: 'ライトモードに切替',
+      switchToDark: 'ダークモードに切替',
+      switchLangTooltip: '表示言語を切り替え',
+
+      tabControl: 'コントロール',
+      tabDetails: 'デバイス詳細',
+
+      updateFoundTitle: '新バージョン v{ver} が利用可能',
+      updateFoundSubAsset: 'インストーラー：{name}（クリックで自動更新）',
+      updateFoundSubFallback: 'クリックしてオンライン更新または GitHub を開く',
+      btnUpdateNow: '今すぐ更新',
+      btnBrowserDownload: 'ブラウザ',
+      btnUpdating: '更新中…',
+      btnDownloading: 'ダウンロード中 {pct}%',
+
+      heroNotConnectedTitle: 'AirPods 未接続',
+      heroNotConnectedSub: '下の「AirPods をペアリング」から開始してください',
+      heroConnectedWaitingSub: '接続済み · バッテリー情報を受信中',
+      heroDisconnectedSub: '未接続 · 下のボタンでワンクリック接続',
+      heroSpeakerConnectedSub: 'Bluetooth スピーカー · 接続済み',
+      heroSpeakerDisconnectedSub: 'Bluetooth スピーカー · 未接続',
+      heroHeadphonesConnectedSub: 'Bluetooth ヘッドホン · 接続済み',
+      heroHeadphonesDisconnectedSub: 'Bluetooth ヘッドホン · 未接続',
+      heroGenericConnectedSub: 'Bluetooth オーディオ · 接続済み',
+      heroGenericDisconnectedSub: 'Bluetooth オーディオ · 未接続',
+      deviceBatteryLabel: 'バッテリー',
+      genericAudioNote: '標準 Bluetooth オーディオ',
+      btnSwitchToSpeaker: 'スピーカー表示に切替',
+      btnSwitchToHeadphones: 'ヘッドホン表示に切替',
+      kvDeviceType: 'デバイス種別',
+      kvBattery: 'システムバッテリー',
+      valTypeSpeaker: 'Bluetooth スピーカー',
+      valTypeHeadphones: 'Bluetooth ヘッドホン',
+      valTypeGeneric: 'Bluetooth オーディオ',
+      heroLidOpenSub: '{prefix}ケース開 · 電波 {rssi} dBm',
+      heroLiveSyncSub: '{prefix}リアルタイム同期 · 電波 {rssi} dBm',
+      pillConnected: '接続済み',
+      pillDisconnected: '未接続',
+      pillUnpaired: '未ペアリング',
+      leftPod: '左',
+      rightPod: '右',
+      chargingCase: 'ケース',
+      inEarBadge: '装着中',
+      btnFirstPair: 'AirPods をペアリング',
+      btnDisconnectName: '{name} を切断',
+      btnConnectName: '{name} に接続',
+      btnPreviewPopup: 'ポップアップ確認',
+
+      cardPairedBt: 'ペアリング済み Bluetooth デバイス',
+      btnPairNew: '+ 新規ペアリング',
+      btnRefresh: '更新',
+      scanningPaired: 'ペアリング済みデバイスを検索中…',
+      emptyPaired: 'ペアリング済みデバイスがありません。右上の「+ 新規ペアリング」をクリックしてください。',
+      subConnected: '接続済み',
+      subPairedDisconnected: 'ペアリング済み · 未接続',
+      btnDisconnect: '切断',
+      btnConnect: '接続',
+      btnForget: '削除',
+      btnForgetTooltip: 'Windows Bluetooth から登録を解除',
+      confirmForget: '「{name}」のペアリングを解除しますか？\n再接続するには再度ペアリングが必要です。',
+
+      cardAudioOutput: 'オーディオ出力デバイス（クリックで切替）',
+      loadingAudio: 'オーディオデバイスを読み込み中…',
+      emptyAudio: '有効なオーディオ出力デバイスが見つかりません',
+      audioDefault: '現在の既定出力',
+      audioClickSet: 'クリックして既定の出力に設定',
+      volumeLabel: '音量',
+      volumeMuted: 'ミュート',
+      volumeMuteTooltip: 'クリックでミュート切替',
+
+      cardSettings: 'スマート設定',
+      setInEarTitle: '自動耳装着検出（自動一時停止 / 再開）',
+      setInEarDesc: '両耳から外すと自動一時停止し、再装着で再生を再開します',
+      setPopupTitle: 'ケース開時の自動ポップアップ',
+      setPopupDesc: 'ケースを開くと右下に iOS 風バッテリーカードを表示します',
+      setAutoAudioTitle: '接続時にオーディオ出力を自動切替',
+      setAutoAudioDesc: 'AirPods 接続時に既定の再生デバイスへ自動切替します',
+      setThemeTitle: '外観テーマ',
+      setThemeDesc: 'ライト / ダークのすりガラス外観を全ウィンドウへ同期',
+      themeDark: 'ダーク',
+      themeLight: 'ライト',
+      setLangTitle: '表示言語',
+      setLangDesc: '既定で Windows のシステム言語に追従します',
+      langAuto: '自動（システム）',
+      setStartupTitle: 'Windows 起動時に自動開始',
+      setStartupDesc: '起動時にシステムトレイで静かに常駐します',
+      setAutoUpdateTitle: '起動時に更新を自動確認',
+      setAutoUpdateDesc: 'GitHub Releases の新バージョンを自動チェックします',
+
+      cardAbout: 'このアプリについて',
+      btnCheckUpdate: '更新を確認',
+      btnChecking: '確認中…',
+      labelAuthor: '開発者',
+      labelVersion: '現在のバージョン',
+      footerText: 'PodMate · v{ver} · 開発者：{author}',
+
+      detailsIdentityTitle: 'デバイス識別とハードウェア情報',
+      detailsSensorsTitle: 'リアルタイム BLE バッテリー＆センサー',
+      kvDeviceName: 'デバイス名',
+      kvModel: '検出モデル',
+      kvModelId: 'ハードウェアモデル ID',
+      kvConnStatus: '接続状態',
+      kvClassicMac: 'クラシック BT MAC',
+      kvBleRpa: 'BLE アドレス (RPA)',
+      kvVendor: 'ベンダー ID',
+      kvCod: 'デバイスクラス (CoD)',
+      kvSystemId: 'Windows デバイス ID',
+      kvRssi: '電波強度 (RSSI)',
+      kvLeftStatus: '左イヤホン',
+      kvRightStatus: '右イヤホン',
+      kvCaseStatus: '充電ケース',
+      kvLidStatus: 'ケース蓋の状態',
+      kvBroadcastSide: '主ブロードキャスト側',
+      kvProtoBytes: 'プロトコルステータス',
+      valNotConnected: '未接続',
+      valWaitingBle: 'BLE ブロードキャスト待機中',
+      valClassicConnected: 'クラシック BT 接続済み',
+      valNoSignal: '信号なし',
+      valRssiExcellent: '{rssi} dBm · 非常に良好',
+      valRssiGood: '{rssi} dBm · 良好',
+      valRssiWeak: '{rssi} dBm · 弱い',
+      valUnreported: '未報告 / スリープ',
+      valCharging: '⚡ 充電中',
+      valInEar: '装着中',
+      valNotInEar: '未装着',
+      valCached: 'キャッシュ',
+      valRealtime: 'リアルタイム',
+      valNoCase: '充電ケースなし',
+      valCaseNeedInCase: 'ケースに入れるか蓋を開けると読み取れます',
+      valOutOfCase: 'イヤホン取出中',
+      valLidOpen: '開',
+      valLidClosed: '閉',
+      valLidCount: '回数 #{n}',
+      valSyncAt: '{time} に同期',
+      valWaitingBroadcast: '待機中',
+      emptySensorsConnected: '接続済み・BLE バッテリー情報を受信待機中…',
+      emptySensorsDisconnected: '未接続のため更新を一時停止しています（接続時に再開）',
+
+      popupPreviewBadge: 'プレビュー',
+      popupBtnPair: 'ペアリングへ',
+      popupBtnDisconnect: '接続済み · 切断',
+      popupBtnConnect: '接続',
+      popupBtnConnecting: '接続中…',
+      popupBtnDisconnecting: '切断中…',
+      popupBtnRetry: '再試行',
+      popupBtnControlCenter: 'コントロール',
+
+      wizTitle: '初回ペアリングウィザード',
+      wizStep1Title: 'AirPods をペアリングモードにする',
+      wizStep1Desc: 'Windows の Bluetooth をオンにし、ステータスランプが白く点滅するまで以下を行ってください：',
+      wizLedHint: 'ステータスランプが白く点滅するのを待つ',
+      wizTipAirPods: '• <b>AirPods / AirPods Pro</b>：蓋を開け、背面ボタンを約 3 秒長押し。',
+      wizTipAirPods4: '• <b>AirPods 4（ボタンなし）</b>：蓋を開け、ケース前面 LED 下をダブルタップ。',
+      wizTipAirPodsMax: '• <b>AirPods Max</b>：上部のノイズコントロールボタンを約 3 秒長押し。',
+      wizBtnStartScan: '白点滅を確認・スキャン開始',
+      wizStep2Title: '近くの Bluetooth イヤホンを検索中',
+      wizScanningDesc: '未ペアリングの Bluetooth デバイスをスキャン中（約 10 秒、白点滅を維持）…',
+      wizBtnScanning: 'スキャン中…',
+      wizBtnRescan: '再スキャン',
+      wizBtnBack: '戻る',
+      wizNoDevicesDesc: '未ペアリングのデバイスが見つかりません。白点滅と PC の Bluetooth を確認してください。',
+      wizNoDevicesHint: '見つかりませんでした。「再スキャン」で再試行してください',
+      wizFoundDesc: '{n} 台の Bluetooth デバイスを検出しました。右側のボタンでペアリングできます：',
+      wizAppleTag: 'Apple Bluetooth オーディオを検出',
+      wizBtTag: '近くの Bluetooth デバイス',
+      wizBtnPairNow: '今すぐペアリング',
+      wizBtnPairing: 'ペアリング中…',
+      wizBtnRetryPair: '再試行',
+      wizScanFailDesc: 'スキャンに失敗しました。PC の Bluetooth が有効か確認してください。',
+      wizStep3Title: 'ペアリング完了！',
+      wizStep3Desc: '「{name}」のペアリングが完了しました！コントロールセンターやトレイからいつでも操作できます。',
+      wizBtnFinish: 'コントロールへ戻る',
+
+      toastDisconnecting: '{name} を切断中…',
+      toastConnecting: '{name} に接続中…',
+      toastDisconnected: '{name} を切断しました',
+      toastConnected: '{name} に接続しました',
+      toastActionFailed: '操作に失敗しました：{err}',
+      toastForgetting: '{name} を削除中…',
+      toastForgotten: 'デバイスを削除しました：{name}',
+      toastForgetFailed: '削除に失敗しました：{err}',
+      toastAudioSwitched: 'オーディオ出力を切替：{name}',
+      toastAudioSwitchFail: '切替に失敗しました：{err}',
+      toastRefreshingBt: 'Bluetooth デバイスを更新中…',
+      toastRefreshedAudio: 'オーディオデバイスを更新しました',
+      toastRefreshedDetails: 'デバイス詳細を更新しました',
+      toastPopupShown: '右下に AirPods ポップアップを表示しました',
+      toastPreviewFailed: 'プレビューに失敗しました：{err}',
+      toastInEarOn: '自動耳装着検出を有効にしました',
+      toastInEarOff: '自動耳装着検出を無効にしました',
+      toastInEarResumed: '装着を検出・再生を再開しました',
+      toastInEarPaused: '取り外しを検出・再生を一時停止しました',
+      toastThemeLight: 'ライトテーマに切り替えました',
+      toastThemeDark: 'ダークテーマに切り替えました',
+      toastLangChanged: '表示言語を変更しました',
+      toastUpToDate: '最新バージョンです',
+      toastUpdateFound: '新バージョン v{ver} が見つかりました！',
+      toastCheckFail: '更新確認に失敗しました：{err}',
+      toastUpdateDone: '更新の準備が完了しました',
+      toastUpdateFail: 'オンライン更新に失敗しました：{err}',
+    },
+
+    ko: {
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate 팝업',
+      appTitleWizard: '초기 페어링 마법사',
+      minimize: '최소화',
+      hideToTray: '시스템 트레이로 숨기기',
+      close: '닫기',
+      switchToLight: '라이트 모드로 전환',
+      switchToDark: '다크 모드로 전환',
+      switchLangTooltip: '표시 언어 변경',
+
+      tabControl: '제어 센터',
+      tabDetails: '기기 상세 정보',
+
+      updateFoundTitle: '새 버전 v{ver} 사용 가능',
+      updateFoundSubAsset: '설치 파일: {name} (클릭하여 자동 업데이트)',
+      updateFoundSubFallback: '클릭하여 온라인 업데이트 또는 GitHub 열기',
+      btnUpdateNow: '지금 업데이트',
+      btnBrowserDownload: '브라우저',
+      btnUpdating: '업데이트 중…',
+      btnDownloading: '다운로드 중 {pct}%',
+
+      heroNotConnectedTitle: 'AirPods 연결 안 됨',
+      heroNotConnectedSub: '아래 "AirPods 페어링"을 클릭하여 시작하세요',
+      heroConnectedWaitingSub: '연결됨 · 배터리 브로드캐스트 대기 중',
+      heroDisconnectedSub: '연결 해제됨 · 아래 버튼을 눌러 원클릭 연결',
+      heroSpeakerConnectedSub: '블루투스 스피커 · 연결됨',
+      heroSpeakerDisconnectedSub: '블루투스 스피커 · 연결 해제됨',
+      heroHeadphonesConnectedSub: '블루투스 헤드폰 · 연결됨',
+      heroHeadphonesDisconnectedSub: '블루투스 헤드폰 · 연결 해제됨',
+      heroGenericConnectedSub: '블루투스 오디오 · 연결됨',
+      heroGenericDisconnectedSub: '블루투스 오디오 · 연결 해제됨',
+      deviceBatteryLabel: '배터리',
+      genericAudioNote: '표준 블루투스 오디오',
+      btnSwitchToSpeaker: '스피커 아이콘으로 변경',
+      btnSwitchToHeadphones: '헤드폰 아이콘으로 변경',
+      kvDeviceType: '기기 유형',
+      kvBattery: '시스템 배터리',
+      valTypeSpeaker: '블루투스 스피커',
+      valTypeHeadphones: '블루투스 헤드폰',
+      valTypeGeneric: '블루투스 오디오',
+      heroLidOpenSub: '{prefix}케이스 열림 · 신호 {rssi} dBm',
+      heroLiveSyncSub: '{prefix}실시간 배터리 동기화 · 신호 {rssi} dBm',
+      pillConnected: '연결됨',
+      pillDisconnected: '연결 해제됨',
+      pillUnpaired: '페어링 안 됨',
+      leftPod: '왼쪽',
+      rightPod: '오른쪽',
+      chargingCase: '케이스',
+      inEarBadge: '착용 중',
+      btnFirstPair: 'AirPods 페어링',
+      btnDisconnectName: '{name} 연결 해제',
+      btnConnectName: '{name} 연결',
+      btnPreviewPopup: '팝업 미리보기',
+
+      cardPairedBt: '페어링된 블루투스 기기',
+      btnPairNew: '+ 새 기기 페어링',
+      btnRefresh: '새로고침',
+      scanningPaired: '페어링된 기기 검색 중…',
+      emptyPaired: '페어링된 블루투스 기기가 없습니다. 오른쪽 위 "+ 새 기기 페어링"을 클릭하세요.',
+      subConnected: '연결됨',
+      subPairedDisconnected: '페어링됨 · 연결 안 됨',
+      btnDisconnect: '해제',
+      btnConnect: '연결',
+      btnForget: '지우기',
+      btnForgetTooltip: 'Windows 블루투스에서 페어링 삭제',
+      confirmForget: '"{name}" 기기를 Windows 블루투스에서 지우시겠습니까?\n다시 연결하려면 재페어링이 필요합니다.',
+
+      cardAudioOutput: '오디오 출력 기기 (클릭하여 전환)',
+      loadingAudio: '오디오 기기 불러오는 중…',
+      emptyAudio: '활성 오디오 출력 기기를 찾을 수 없습니다',
+      audioDefault: '현재 기본 출력',
+      audioClickSet: '클릭하여 기본 출력으로 설정',
+      volumeLabel: '볼륨',
+      volumeMuted: '음소거',
+      volumeMuteTooltip: '클릭하여 음소거 전환',
+
+      cardSettings: '스마트 기능 및 환경설정',
+      setInEarTitle: '착용 감지 (자동 일시정지 / 재생)',
+      setInEarDesc: '양쪽 이어버드를 빼면 일시정지하고, 다시 착용하면 재생합니다',
+      setPopupTitle: '케이스 열림 자동 팝업',
+      setPopupDesc: '케이스를 열면 우측 하단에 iOS 스타일 배터리 카드를 표시합니다',
+      setAutoAudioTitle: '연결 시 오디오 출력 자동 전환',
+      setAutoAudioDesc: 'AirPods 연결 시 자동으로 기본 재생 기기로 설정합니다',
+      setThemeTitle: '화면 테마',
+      setThemeDesc: '모든 창에 라이트/다크 반투명 글래스 테마를 동기화합니다',
+      themeDark: '다크',
+      themeLight: '라이트',
+      setLangTitle: '표시 언어',
+      setLangDesc: '기본적으로 Windows 시스템 언어를 따릅니다',
+      langAuto: '자동 (시스템)',
+      setStartupTitle: 'Windows 시작 시 자동 실행',
+      setStartupDesc: 'Windows 부팅 시 시스템 트레이에서 조용히 실행됩니다',
+      setAutoUpdateTitle: '시작 시 업데이트 자동 확인',
+      setAutoUpdateDesc: 'GitHub Releases에서 새 버전을 자동으로 확인합니다',
+
+      cardAbout: '정보',
+      btnCheckUpdate: '업데이트 확인',
+      btnChecking: '확인 중…',
+      labelAuthor: '개발자',
+      labelVersion: '현재 버전',
+      footerText: 'PodMate · v{ver} · 개발자: {author}',
+
+      detailsIdentityTitle: '기기 식별 및 하드웨어 정보',
+      detailsSensorsTitle: '실시간 BLE 배터리 및 센서',
+      kvDeviceName: '기기 이름',
+      kvModel: '감지된 모델',
+      kvModelId: '하드웨어 모델 ID',
+      kvConnStatus: '연결 상태',
+      kvClassicMac: '클래식 BT MAC',
+      kvBleRpa: 'BLE 주소 (RPA)',
+      kvVendor: '제조사 ID',
+      kvCod: '기기 클래스 (CoD)',
+      kvSystemId: 'Windows 기기 ID',
+      kvRssi: '신호 세기 (RSSI)',
+      kvLeftStatus: '왼쪽 이어버드',
+      kvRightStatus: '오른쪽 이어버드',
+      kvCaseStatus: '충전 케이스',
+      kvLidStatus: '케이스 뚜껑 상태',
+      kvBroadcastSide: '기본 브로드캐스트',
+      kvProtoBytes: '프로토콜 상태 바이트',
+      valNotConnected: '연결 안 됨',
+      valWaitingBle: 'BLE 브로드캐스트 대기 중',
+      valClassicConnected: '클래식 BT 연결됨',
+      valNoSignal: '신호 없음',
+      valRssiExcellent: '{rssi} dBm · 매우 좋음',
+      valRssiGood: '{rssi} dBm · 좋음',
+      valRssiWeak: '{rssi} dBm · 약함',
+      valUnreported: '미보고 / 절전',
+      valCharging: '⚡ 충전 중',
+      valInEar: '착용 중',
+      valNotInEar: '미착용',
+      valCached: '캐시됨',
+      valRealtime: '실시간',
+      valNoCase: '충전 케이스 없음',
+      valCaseNeedInCase: '이어버드를 케이스에 넣거나 뚜껑을 여세요',
+      valOutOfCase: '케이스 밖',
+      valLidOpen: '열림',
+      valLidClosed: '닫힘',
+      valLidCount: '횟수 #{n}',
+      valSyncAt: '{time} 동기화',
+      valWaitingBroadcast: '대기 중',
+      emptySensorsConnected: '연결됨 · 실시간 BLE 배터리 신호 대기 중…',
+      emptySensorsDisconnected: '연결 해제됨 — 실시간 새로고침 일시 중지 (연결 시 자동 재개)',
+
+      popupPreviewBadge: '미리보기',
+      popupBtnPair: '페어링',
+      popupBtnDisconnect: '연결됨 · 해제',
+      popupBtnConnect: '연결',
+      popupBtnConnecting: '연결 중…',
+      popupBtnDisconnecting: '해제 중…',
+      popupBtnRetry: '재시도',
+      popupBtnControlCenter: '제어 센터',
+
+      wizTitle: '초기 페어링 마법사',
+      wizStep1Title: 'AirPods을 페어링 모드로 전환',
+      wizStep1Desc: 'Windows 블루투스가 켜져 있는지 확인한 후, 상태 표시등이 흰색으로 깜빡일 때까지 따라하세요:',
+      wizLedHint: '상태 표시등이 흰색으로 깜빡일 때까지 기다리세요',
+      wizTipAirPods: '• <b>AirPods / AirPods Pro</b>: 뚜껑을 열고 뒷면 버튼을 약 3초간 길게 누릅니다.',
+      wizTipAirPods4: '• <b>AirPods 4 (버튼 없음)</b>: 뚜껑을 열고 케이스 전면 LED 아래를 두 번 탭합니다.',
+      wizTipAirPodsMax: '• <b>AirPods Max</b>: 상단 소음 제어 버튼을 약 3초간 길게 누릅니다.',
+      wizBtnStartScan: '흰색 깜빡임 확인 — 검색 시작',
+      wizStep2Title: '주변 블루투스 이어버드 검색 중',
+      wizScanningDesc: '주변의 페어링되지 않은 블루투스 기기를 스캔 중 (약 10초, 흰색 깜빡임 유지)…',
+      wizBtnScanning: '검색 중…',
+      wizBtnRescan: '다시 검색',
+      wizBtnBack: '뒤로',
+      wizNoDevicesDesc: '페어링 가능한 기기를 찾지 못했습니다. 흰색 표시등과 PC 블루투스를 확인하세요.',
+      wizNoDevicesHint: '기기를 찾을 수 없습니다 — "다시 검색"을 눌러 재시도하세요',
+      wizFoundDesc: '주변 블루투스 기기 {n}개를 찾았습니다. "지금 페어링"을 클릭하세요:',
+      wizAppleTag: 'Apple 블루투스 오디오 감지됨',
+      wizBtTag: '주변 블루투스 기기',
+      wizBtnPairNow: '지금 페어링',
+      wizBtnPairing: '페어링 중…',
+      wizBtnRetryPair: '다시 페어링',
+      wizScanFailDesc: '검색에 실패했습니다. PC에 블루투스가 켜져 있는지 확인하세요.',
+      wizStep3Title: '페어링 완료!',
+      wizStep3Desc: '"{name}" 페어링이 완료되었습니다! 이제 제어 센터나 트레이에서 간편하게 연결할 수 있습니다.',
+      wizBtnFinish: '제어 센터로 돌아가기',
+
+      toastDisconnecting: '{name} 연결 해제 중…',
+      toastConnecting: '{name} 연결 중…',
+      toastDisconnected: '{name} 연결 해제됨',
+      toastConnected: '{name} 연결됨',
+      toastActionFailed: '작업 실패: {err}',
+      toastForgetting: '{name} 삭제 중…',
+      toastForgotten: '기기 삭제됨: {name}',
+      toastForgetFailed: '삭제 실패: {err}',
+      toastAudioSwitched: '오디오 출력 전환됨: {name}',
+      toastAudioSwitchFail: '전환 실패: {err}',
+      toastRefreshingBt: '블루투스 기기 새로고침 중…',
+      toastRefreshedAudio: '오디오 기기를 새로고침했습니다',
+      toastRefreshedDetails: '기기 상세 정보를 새로고침했습니다',
+      toastPopupShown: '우측 하단에 AirPods 팝업을 표시했습니다',
+      toastPreviewFailed: '미리보기 실패: {err}',
+      toastInEarOn: '착용 감지가 켜졌습니다',
+      toastInEarOff: '착용 감지가 꺼졌습니다',
+      toastInEarResumed: '착용 감지됨 — 재생을 재개합니다',
+      toastInEarPaused: '미착용 감지됨 — 재생을 일시정지합니다',
+      toastThemeLight: '라이트 테마로 전환했습니다',
+      toastThemeDark: '다크 테마로 전환했습니다',
+      toastLangChanged: '언어가 변경되었습니다',
+      toastUpToDate: '최신 버전을 사용 중입니다',
+      toastUpdateFound: '새 버전 v{ver} 발견!',
+      toastCheckFail: '업데이트 확인 실패: {err}',
+      toastUpdateDone: '업데이트 준비 완료',
+      toastUpdateFail: '온라인 업데이트 실패: {err}',
+    },
+
+    de: {
+      appName: 'PodMate',
+      appTitlePopup: 'PodMate Popup',
+      appTitleWizard: 'Einrichtungsassistent',
+      minimize: 'Minimieren',
+      hideToTray: 'In den Infobereich minimieren',
+      close: 'Schließen',
+      switchToLight: 'Zum hellen Modus wechseln',
+      switchToDark: 'Zum dunklen Modus wechseln',
+      switchLangTooltip: 'Anzeigesprache wechseln',
+
+      tabControl: 'Kontrollzentrum',
+      tabDetails: 'Gerätedetails',
+
+      updateFoundTitle: 'Neue Version v{ver} verfügbar',
+      updateFoundSubAsset: 'Installer: {name} (zum Laden & Installieren klicken)',
+      updateFoundSubFallback: 'Zum Online-Update klicken oder GitHub öffnen',
+      btnUpdateNow: 'Jetzt aktualisieren',
+      btnBrowserDownload: 'Browser',
+      btnUpdating: 'Aktualisiere…',
+      btnDownloading: 'Lade herunter {pct}%',
+
+      heroNotConnectedTitle: 'AirPods nicht verbunden',
+      heroNotConnectedSub: 'Klicke unten auf „AirPods koppeln“, um zu starten',
+      heroConnectedWaitingSub: 'Verbunden · Warte auf Akkudaten',
+      heroDisconnectedSub: 'Getrennt · Unten klicken zum Verbinden',
+      heroSpeakerConnectedSub: 'Bluetooth-Lautsprecher · Verbunden',
+      heroSpeakerDisconnectedSub: 'Bluetooth-Lautsprecher · Getrennt',
+      heroHeadphonesConnectedSub: 'Bluetooth-Kopfhörer · Verbunden',
+      heroHeadphonesDisconnectedSub: 'Bluetooth-Kopfhörer · Getrennt',
+      heroGenericConnectedSub: 'Bluetooth-Audio · Verbunden',
+      heroGenericDisconnectedSub: 'Bluetooth-Audio · Getrennt',
+      deviceBatteryLabel: 'Akku',
+      genericAudioNote: 'Standard-Bluetooth-Audio',
+      btnSwitchToSpeaker: 'Als Lautsprecher anzeigen',
+      btnSwitchToHeadphones: 'Als Kopfhörer anzeigen',
+      kvDeviceType: 'Gerätetyp',
+      kvBattery: 'System-Akkustand',
+      valTypeSpeaker: 'Bluetooth-Lautsprecher',
+      valTypeHeadphones: 'Bluetooth-Kopfhörer',
+      valTypeGeneric: 'Bluetooth-Audio',
+      heroLidOpenSub: '{prefix}Case offen · Signal {rssi} dBm',
+      heroLiveSyncSub: '{prefix}Live-Akkusync · Signal {rssi} dBm',
+      pillConnected: 'Verbunden',
+      pillDisconnected: 'Getrennt',
+      pillUnpaired: 'Nicht gekoppelt',
+      leftPod: 'Links',
+      rightPod: 'Rechts',
+      chargingCase: 'Case',
+      inEarBadge: 'Im Ohr',
+      btnFirstPair: 'AirPods koppeln',
+      btnDisconnectName: '{name} trennen',
+      btnConnectName: '{name} verbinden',
+      btnPreviewPopup: 'Popup testen',
+
+      cardPairedBt: 'Gekoppelte Bluetooth-Geräte',
+      btnPairNew: '+ Neu koppeln',
+      btnRefresh: 'Aktualisieren',
+      scanningPaired: 'Suche gekoppelte Geräte…',
+      emptyPaired: 'Keine gekoppelten Geräte gefunden. Klicke oben auf „+ Neu koppeln“.',
+      subConnected: 'Verbunden',
+      subPairedDisconnected: 'Gekoppelt · Getrennt',
+      btnDisconnect: 'Trennen',
+      btnConnect: 'Verbinden',
+      btnForget: 'Entfernen',
+      btnForgetTooltip: 'Kopplung aus Windows-Bluetooth entfernen',
+      confirmForget: '„{name}“ wirklich aus Windows-Bluetooth entfernen?\nFür eine erneute Verbindung muss das Gerät neu gekoppelt werden.',
+
+      cardAudioOutput: 'Audioausgabegeräte (Klick zum Wechseln)',
+      loadingAudio: 'Lade Audiogeräte…',
+      emptyAudio: 'Keine aktiven Audioausgabegeräte gefunden',
+      audioDefault: 'Aktuelles Standardgerät',
+      audioClickSet: 'Klicken, um als Standard zu setzen',
+      volumeLabel: 'Lautstärke',
+      volumeMuted: 'Stumm',
+      volumeMuteTooltip: 'Klicken für Stumm / Ton an',
+
+      cardSettings: 'Smarte Funktionen & Einstellungen',
+      setInEarTitle: 'Ohrerkennung (Auto-Pause / Fortsetzen)',
+      setInEarDesc: 'Pausiert Medien beim Herausnehmen beider Hörer und setzt beim Einsetzen fort',
+      setPopupTitle: 'Auto-Popup beim Öffnen',
+      setPopupDesc: 'Zeigt beim Öffnen des Case eine iOS-Akkukarte unten rechts an',
+      setAutoAudioTitle: 'Audioausgabe automatisch wechseln',
+      setAutoAudioDesc: 'AirPods beim Verbinden automatisch als Standardausgabe setzen',
+      setThemeTitle: 'Erscheinungsbild',
+      setThemeDesc: 'Helles & dunkles Milchglas-Design für alle Fenster synchronisiert',
+      themeDark: 'Dunkel',
+      themeLight: 'Hell',
+      setLangTitle: 'Anzeigesprache',
+      setLangDesc: 'Folgt standardmäßig der Windows-Systemsprache',
+      langAuto: 'Automatisch (System)',
+      setStartupTitle: 'Mit Windows starten',
+      setStartupDesc: 'Beim Windows-Start lautlos im Infobereich starten',
+      setAutoUpdateTitle: 'Beim Start nach Updates suchen',
+      setAutoUpdateDesc: 'Prüft GitHub Releases automatisch auf neue Versionen',
+
+      cardAbout: 'Über',
+      btnCheckUpdate: 'Updates prüfen',
+      btnChecking: 'Prüfe…',
+      labelAuthor: 'Autor',
+      labelVersion: 'Aktuelle Version',
+      footerText: 'PodMate · v{ver} · Autor: {author}',
+
+      detailsIdentityTitle: 'Geräteidentität & Hardware',
+      detailsSensorsTitle: 'Live BLE-Akku & Sensoren',
+      kvDeviceName: 'Gerätename',
+      kvModel: 'Erkanntes Modell',
+      kvModelId: 'Hardware-Modell-ID',
+      kvConnStatus: 'Verbindungsstatus',
+      kvClassicMac: 'Classic-BT-MAC',
+      kvBleRpa: 'BLE-Adresse (RPA)',
+      kvVendor: 'Hersteller-ID',
+      kvCod: 'Geräteklasse (CoD)',
+      kvSystemId: 'Windows-Geräte-ID',
+      kvRssi: 'Signalstärke (RSSI)',
+      kvLeftStatus: 'Linker Hörer',
+      kvRightStatus: 'Rechter Hörer',
+      kvCaseStatus: 'Ladecase',
+      kvLidStatus: 'Deckelstatus',
+      kvBroadcastSide: 'Primärer Sender',
+      kvProtoBytes: 'Protokoll-Statusbytes',
+      valNotConnected: 'Nicht verbunden',
+      valWaitingBle: 'Warte auf BLE-Signal',
+      valClassicConnected: 'Classic-BT verbunden',
+      valNoSignal: 'Kein Signal',
+      valRssiExcellent: '{rssi} dBm · Ausgezeichnet',
+      valRssiGood: '{rssi} dBm · Gut',
+      valRssiWeak: '{rssi} dBm · Schwach',
+      valUnreported: 'Nicht gemeldet / Ruhemodus',
+      valCharging: '⚡ Lädt',
+      valInEar: 'Im Ohr',
+      valNotInEar: 'Nicht getragen',
+      valCached: 'Zwischengespeichert',
+      valRealtime: 'Live',
+      valNoCase: 'Kein Ladecase',
+      valCaseNeedInCase: 'Hörer einlegen oder Case öffnen zum Auslesen',
+      valOutOfCase: 'Hörer außerhalb des Case',
+      valLidOpen: 'Geöffnet',
+      valLidClosed: 'Geschlossen',
+      valLidCount: 'Zähler #{n}',
+      valSyncAt: 'Sync {time}',
+      valWaitingBroadcast: 'Warte',
+      emptySensorsConnected: 'Verbunden, warte auf Live-BLE-Akkudaten…',
+      emptySensorsDisconnected: 'Getrennt — Live-Aktualisierung pausiert (setzt bei Verbindung fort)',
+
+      popupPreviewBadge: 'Vorschau',
+      popupBtnPair: 'AirPods koppeln',
+      popupBtnDisconnect: 'Verbunden · Trennen',
+      popupBtnConnect: 'Verbinden',
+      popupBtnConnecting: 'Verbinde…',
+      popupBtnDisconnecting: 'Trenne…',
+      popupBtnRetry: 'Erneut',
+      popupBtnControlCenter: 'Kontrollzentrum',
+
+      wizTitle: 'Einrichtungsassistent',
+      wizStep1Title: 'AirPods in den Kopplungsmodus versetzen',
+      wizStep1Desc: 'Aktiviere Bluetooth unter Windows und folge diesen Schritten, bis die LED weiß blinkt:',
+      wizLedHint: 'Warte, bis die Status-LED weiß blinkt',
+      wizTipAirPods: '• <b>AirPods / AirPods Pro</b>: Case öffnen, Taste auf der Rückseite ca. 3 Sek. halten.',
+      wizTipAirPods4: '• <b>AirPods 4 (ohne Taste)</b>: Case öffnen, zweimal vorne unter der LED tippen.',
+      wizTipAirPodsMax: '• <b>AirPods Max</b>: Geräuschkontrolltaste oben ca. 3 Sek. gedrückt halten.',
+      wizBtnStartScan: 'LED blinkt weiß — Suche starten',
+      wizStep2Title: 'Suche Bluetooth-Kopfhörer in der Nähe',
+      wizScanningDesc: 'Scanne ungekoppelte Bluetooth-Geräte (~10 Sek., LED weiter blinken lassen)…',
+      wizBtnScanning: 'Suche…',
+      wizBtnRescan: 'Erneut suchen',
+      wizBtnBack: 'Zurück',
+      wizNoDevicesDesc: 'Keine ungekoppelten Geräte gefunden. Prüfe LED-Blinken und PC-Bluetooth.',
+      wizNoDevicesHint: 'Keine Geräte gefunden — klicke auf „Erneut suchen“',
+      wizFoundDesc: '{n} Bluetooth-Gerät(e) gefunden. Klicke auf „Jetzt koppeln“:',
+      wizAppleTag: 'Apple-Bluetooth-Audio erkannt',
+      wizBtTag: 'Bluetooth-Gerät in der Nähe',
+      wizBtnPairNow: 'Jetzt koppeln',
+      wizBtnPairing: 'Kopple…',
+      wizBtnRetryPair: 'Erneut koppeln',
+      wizScanFailDesc: 'Suche fehlgeschlagen. Stelle sicher, dass Bluetooth auf dem PC aktiviert ist.',
+      wizStep3Title: 'Erfolgreich gekoppelt!',
+      wizStep3Desc: '„{name}“ ist jetzt gekoppelt! Du kannst Akku und Audio bequem im Kontrollzentrum oder Infobereich steuern.',
+      wizBtnFinish: 'Zum Kontrollzentrum',
+
+      toastDisconnecting: 'Trenne {name}…',
+      toastConnecting: 'Verbinde {name}…',
+      toastDisconnected: '{name} getrennt',
+      toastConnected: '{name} verbunden',
+      toastActionFailed: 'Aktion fehlgeschlagen: {err}',
+      toastForgetting: 'Entferne {name}…',
+      toastForgotten: 'Gerät entfernt: {name}',
+      toastForgetFailed: 'Entfernen fehlgeschlagen: {err}',
+      toastAudioSwitched: 'Audioausgabe gewechselt: {name}',
+      toastAudioSwitchFail: 'Wechsel fehlgeschlagen: {err}',
+      toastRefreshingBt: 'Aktualisiere Bluetooth-Geräte…',
+      toastRefreshedAudio: 'Audiogeräte aktualisiert',
+      toastRefreshedDetails: 'Gerätedetails aktualisiert',
+      toastPopupShown: 'AirPods-Popup unten rechts angezeigt',
+      toastPreviewFailed: 'Vorschau fehlgeschlagen: {err}',
+      toastInEarOn: 'Ohrerkennung aktiviert',
+      toastInEarOff: 'Ohrerkennung deaktiviert',
+      toastInEarResumed: 'Hörer eingesetzt — Wiedergabe fortgesetzt',
+      toastInEarPaused: 'Hörer entfernt — Wiedergabe pausiert',
+      toastThemeLight: 'Zum hellen Design gewechselt',
+      toastThemeDark: 'Zum dunklen Design gewechselt',
+      toastLangChanged: 'Sprache aktualisiert',
+      toastUpToDate: 'Du nutzt bereits die neueste Version',
+      toastUpdateFound: 'Neue Version v{ver} gefunden!',
+      toastCheckFail: 'Update-Prüfung fehlgeschlagen: {err}',
+      toastUpdateDone: 'Update bereit',
+      toastUpdateFail: 'Online-Update fehlgeschlagen: {err}',
     },
   };
 
@@ -533,7 +1327,78 @@
 
   function localizeNativeText(text, lang) {
     if (!text || lang === 'zh') return text;
-    return String(text)
+    const s = String(text);
+    if (lang === 'zh-TW') {
+      return s
+        .replace(/（主动降噪）|\(主动降噪\)/g, '（主動式降噪）')
+        .replace(/音频 \/ 头戴式耳麦/g, '音訊 / 頭戴式耳麥')
+        .replace(/音频 \/ 免提设备/g, '音訊 / 免持裝置')
+        .replace(/音频 \/ 立体声耳机/g, '音訊 / 立體聲耳機')
+        .replace(/音频 \/ 蓝牙音箱/g, '音訊 / 藍牙喇叭')
+        .replace(/音频 \/ 便携音频/g, '音訊 / 可攜式音訊')
+        .replace(/音频 \/ 车载音频/g, '音訊 / 車載音訊')
+        .replace(/音频 \/ Hi-Fi 音频/g, '音訊 / Hi-Fi 音訊')
+        .replace(/名称匹配 Apple/g, '名稱符合 Apple')
+        .replace(/标准蓝牙音频/g, '標準藍牙音訊');
+    }
+    if (lang === 'ja') {
+      return s
+        .replace(/（第 1 代）|\(第 1 代\)/g, '（第 1 世代）')
+        .replace(/（第 2 代）|\(第 2 代\)/g, '（第 2 世代）')
+        .replace(/（第 2 代 USB-C）|\(第 2 代 USB-C\)/g, '（第 2 世代 USB-C）')
+        .replace(/（第 3 代）|\(第 3 代\)/g, '（第 3 世代）')
+        .replace(/（主动降噪）|\(主动降噪\)/g, '（ANC）')
+        .replace(/左耳/g, '左')
+        .replace(/右耳/g, '右')
+        .replace(/音频 \/ 头戴式耳麦/g, 'オーディオ / ヘッドセット')
+        .replace(/音频 \/ 免提设备/g, 'オーディオ / ハンズフリー')
+        .replace(/音频 \/ 立体声耳机/g, 'オーディオ / ステレオヘッドホン')
+        .replace(/音频 \/ 蓝牙音箱/g, 'オーディオ / スピーカー')
+        .replace(/音频 \/ 便携音频/g, 'オーディオ / ポータブル')
+        .replace(/音频 \/ 车载音频/g, 'オーディオ / カーオーディオ')
+        .replace(/音频 \/ Hi-Fi 音频/g, 'オーディオ / Hi-Fi')
+        .replace(/名称匹配 Apple/g, 'Apple 名称一致')
+        .replace(/标准蓝牙音频/g, '標準 Bluetooth オーディオ');
+    }
+    if (lang === 'ko') {
+      return s
+        .replace(/（第 1 代）|\(第 1 代\)/g, '(1세대)')
+        .replace(/（第 2 代）|\(第 2 代\)/g, '(2세대)')
+        .replace(/（第 2 代 USB-C）|\(第 2 代 USB-C\)/g, '(2세대 USB-C)')
+        .replace(/（第 3 代）|\(第 3 代\)/g, '(3세대)')
+        .replace(/（主动降噪）|\(主动降噪\)/g, '(ANC)')
+        .replace(/左耳/g, '왼쪽')
+        .replace(/右耳/g, '오른쪽')
+        .replace(/音频 \/ 头戴式耳麦/g, '오디오 / 헤드셋')
+        .replace(/音频 \/ 免提设备/g, '오디오 / 핸즈프리')
+        .replace(/音频 \/ 立体声耳机/g, '오디오 / 스테레오 헤드폰')
+        .replace(/音频 \/ 蓝牙音箱/g, '오디오 / 스피커')
+        .replace(/音频 \/ 便携音频/g, '오디오 / 휴대용 오디오')
+        .replace(/音频 \/ 车载音频/g, '오디오 / 차량용 오디오')
+        .replace(/音频 \/ Hi-Fi 音频/g, '오디오 / Hi-Fi 오디오')
+        .replace(/名称匹配 Apple/g, 'Apple 이름 일치')
+        .replace(/标准蓝牙音频/g, '표준 블루투스 오디오');
+    }
+    if (lang === 'de') {
+      return s
+        .replace(/（第 1 代）|\(第 1 代\)/g, '(1. Gen.)')
+        .replace(/（第 2 代）|\(第 2 代\)/g, '(2. Gen.)')
+        .replace(/（第 2 代 USB-C）|\(第 2 代 USB-C\)/g, '(2. Gen. USB-C)')
+        .replace(/（第 3 代）|\(第 3 代\)/g, '(3. Gen.)')
+        .replace(/（主动降噪）|\(主动降噪\)/g, '(ANC)')
+        .replace(/左耳/g, 'Links')
+        .replace(/右耳/g, 'Rechts')
+        .replace(/音频 \/ 头戴式耳麦/g, 'Audio / Headset')
+        .replace(/音频 \/ 免提设备/g, 'Audio / Freisprech')
+        .replace(/音频 \/ 立体声耳机/g, 'Audio / Stereokopfhörer')
+        .replace(/音频 \/ 蓝牙音箱/g, 'Audio / Lautsprecher')
+        .replace(/音频 \/ 便携音频/g, 'Audio / Tragbares Audio')
+        .replace(/音频 \/ 车载音频/g, 'Audio / Auto-Audio')
+        .replace(/音频 \/ Hi-Fi 音频/g, 'Audio / Hi-Fi-Audio')
+        .replace(/名称匹配 Apple/g, 'Apple-Namensabgleich')
+        .replace(/标准蓝牙音频/g, 'Standard-BT-Audio');
+    }
+    return s
       .replace(/（第 1 代）|\(第 1 代\)/g, '(1st Gen)')
       .replace(/（第 2 代）|\(第 2 代\)/g, '(2nd Gen)')
       .replace(/（第 2 代 USB-C）|\(第 2 代 USB-C\)/g, '(2nd Gen USB-C)')
@@ -552,5 +1417,14 @@
       .replace(/标准蓝牙音频/g, 'Standard BT Audio');
   }
 
-  return { DICT, resolveLanguage, t, localizeNativeText };
+  return {
+    DICT,
+    SUPPORTED_LANGS,
+    LANG_SHORT_BADGE,
+    resolveLanguage,
+    toHtmlLang,
+    toLocaleTag,
+    t,
+    localizeNativeText,
+  };
 });
