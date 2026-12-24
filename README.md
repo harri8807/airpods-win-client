@@ -2,11 +2,12 @@
 
 **English** | [简体中文](./README.zh-CN.md)
 
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-PodMate%20for%20Windows-0078D6?style=flat&logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NV6QN02Q3J7)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/omesut)
 
 > **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
 >
-> **Microsoft Store**: Planned release on the Microsoft Store as **PodMate for Windows**.
+> **Microsoft Store**: Available now on the Microsoft Store as **[PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)** ($2.99 — officially signed MSIX with Store-managed updates).
 >
 > **Verified Hardware**: Fully tested and verified on **AirPods (1st, 2nd, and 4th generation)** and **AirPods Pro (2nd generation)** — including pairing, one-click connect/disconnect, live BLE battery, open-case popup, audio output switching, and in-ear detection.
 
@@ -32,14 +33,15 @@ A modern Apple-style AirPods companion client for Windows 10/11 built with an **
 
 ## Quick Start
 
-> **Microsoft Store (Coming Soon)**: This project is planned to be published on the Microsoft Store under the name **PodMate for Windows**.
+### Option 1: Install from Microsoft Store (Official Signed MSIX)
+Get **[PodMate for Windows on Microsoft Store](https://apps.microsoft.com/detail/9NV6QN02Q3J7)** ($2.99) — officially signed MSIX package with seamless Store-managed updates, and a great way to support ongoing development.
 
-### Option 1: Download Prebuilt Windows `.exe` (Recommended)
+### Option 2: Download Prebuilt Windows `.exe` (Free, GitHub Releases)
 Download the latest release from [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) — no Node.js or Python installation required:
 - **`AirPods-Win-Client-Setup-*.exe`**: Standard Windows installer with Start Menu & Desktop shortcuts.
 - **`AirPods-Win-Client-Portable-*.exe`**: Single-file portable executable.
 
-### Option 2: Run from Source
+### Option 3: Run from Source
 1. Install Node.js and Python dependencies:
    ```powershell
    npm install

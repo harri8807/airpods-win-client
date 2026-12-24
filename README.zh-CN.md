@@ -2,9 +2,12 @@
 
 [English](./README.md) | **简体中文**
 
+[![Microsoft Store](https://img.shields.io/badge/Microsoft%20Store-PodMate%20for%20Windows-0078D6?style=flat&logo=microsoft&logoColor=white)](https://apps.microsoft.com/detail/9NV6QN02Q3J7)
+[![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=flat&logo=buy-me-a-coffee&logoColor=black)](https://buymeacoffee.com/omesut)
+
 > **Author**: [o_mesut](https://x.com/o_mesut_) · **License**: MIT · **Version**: `v1.0.7`
 >
-> **Microsoft Store**：计划上架 Windows 微软商店，应用名称为 **PodMate for Windows**。
+> **Microsoft Store**：现已正式上架 Windows 微软商店 — **[PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)**（$2.99，官方签名 MSIX 版，由商店自动托管更新）。
 >
 > **实测兼容设备**：已在 **AirPods 1、2、4** 以及 **AirPods Pro（第 2 代）** 上完整实测验证通过（配对、一键连接/断开、实时电量、开盖弹窗、音频切换、入耳检测）。
 
@@ -30,14 +33,15 @@
 
 ## 快速开始
 
-> **Microsoft Store（即将上架）**：本项目计划发布至 Windows 微软商店，商店应用名称为 **PodMate for Windows**。
+### 方式一：通过 Microsoft Store 安装（官方签名 MSIX）
+前往 **[Microsoft Store 获取 PodMate for Windows](https://apps.microsoft.com/detail/9NV6QN02Q3J7)**（$2.99），采用微软官方签名 MSIX 封装、商店自动静默更新，也欢迎借此支持作者持续维护。
 
-### 方式一：直接下载预编译 `.exe`（推荐）
+### 方式二：直接下载预编译 `.exe`（免费，GitHub Releases）
 前往 [GitHub Releases](https://github.com/harri8807/airpods-win-client/releases) 下载最新版本，无需安装 Node.js 和 Python，开箱即用：
 - **`AirPods-Win-Client-Setup-*.exe`**：标准 Windows 安装包（支持自定义安装路径与桌面快捷方式）。
 - **`AirPods-Win-Client-Portable-*.exe`**：单文件绿色免安装版。
 
-### 方式二：从源码运行
+### 方式三：从源码运行
 1. 安装依赖：
    ```powershell
    npm install
